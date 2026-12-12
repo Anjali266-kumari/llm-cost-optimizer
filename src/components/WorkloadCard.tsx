@@ -100,7 +100,10 @@ export default function WorkloadCard({
   };
 
   return (
-    <article className="workload-card">
+    <article
+      id={`workload-card-${draft.id}`}
+      className="workload-card"
+    >
       <div className="card-title">
         <div>
           <span className="card-icon">

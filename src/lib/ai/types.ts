@@ -1,12 +1,18 @@
 import type { AiExtractionResponse } from "../../schemas/workloadExtraction";
+import type { BudgetOptions } from "../security/aiBudget";
+import type { RateLimitOptions } from "../security/rateLimit";
 
 export type AiExtractorProviderId = "gemini" | "openai";
 
 export type ExtractionErrorCode =
   | "not_configured"
+  | "ai_disabled"
   | "invalid_key"
   | "unavailable_model"
   | "rate_limited"
+  | "daily_budget_exhausted"
+  | "budget_unavailable"
+  | "rate_limit_unavailable"
   | "timeout"
   | "network_error"
   | "provider_error"
@@ -33,4 +39,7 @@ export interface ExtractOptions {
   model?: string;
   timeoutMs?: number;
   fetchFn?: typeof fetch;
+  publicAiEnabled?: boolean;
+  rateLimitOptions?: RateLimitOptions;
+  budgetOptions?: BudgetOptions;
 }

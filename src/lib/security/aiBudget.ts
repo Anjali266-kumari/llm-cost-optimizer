@@ -1,0 +1,253 @@
+import { pricing } from "../../data/pricing";
+import {
+  callSupabaseRpc,
+  isSupabaseConfigured,
+  type SupabaseCallOptions,
+} from "../supabase/server";
+import type { AiExtractorProviderId } from "../ai/types";
+
+/**
+ * Hard daily AI spend cap in integer microdollars ($5.00 USD / UTC day).
+ * Resets strictly at 00:00:00 UTC each day.
+ */
+export const DAILY_AI_SPEND_CAP_MICRODOLLARS = 5_000_000;
+
+/**
+ * Conservative input token ceiling covering MAX_DESCRIPTION_UTF8_BYTES (8,000 bytes,
+ * worst-case 1 UTF-8 byte/token for BPE) + system prompt (~1.7k bytes) +
+ * JSON extraction schema (~1.5k bytes) + framing/API overhead.
+ */
+export const MAX_EXTRACTION_INPUT_TOKENS_CEILING = 12_000;
+export const MAX_DESCRIPTION_UTF8_BYTES = 8_000;
+
+export const MAX_EXTRACTION_OUTPUT_TOKENS: Record<AiExtractorProviderId, number> =
+  {
+    gemini: 4_096,
+    openai: 1_500,
+  };
+
+/**
+ * Conservative worst-case text rates per 1M tokens for extraction models.
+ * For models with promotional pricing (e.g. gemini-3.8-flash doubling on 2027-01-01)
+ * or long-context tiers (gemini-3.1-pro-preview), uses the higher applicable rate.
+ * Any model missing from verified pricing fails closed (returns null).
+ */
+const EXTRACTION_RATE_CEILINGS: Record<
+  string,
+  { provider: string; inputPerMillion: number; outputPerMillion: number }
+> = {
+  "google:gemini-3.8-flash": {
+    provider: "google",
+    inputPerMillion: 1.5, // Post-introductory standard rate ($1.50/$7.50)
+    outputPerMillion: 7.5,
+  },
+  "google:gemini-3.1-pro-preview": {
+    provider: "google",
+    inputPerMillion: 4.0,
+    outputPerMillion: 18.0,
+  },
+  "openai:gpt-4o-mini": {
+    provider: "openai",
+    inputPerMillion: 0.15,
+    outputPerMillion: 0.6,
+  },
+  "openai:GPT-4o mini": {
+    provider: "openai",
+    inputPerMillion: 0.15,
+    outputPerMillion: 0.6,
+  },
+  "openai:gpt-4o": {
+    provider: "openai",
+    inputPerMillion: 2.5,
+    outputPerMillion: 10.0,
+  },
+  "openai:GPT-4o": {
+    provider: "openai",
+    inputPerMillion: 2.5,
+    outputPerMillion: 10.0,
+  },
+};
+
+export function getUtcDayKey(now: Date = new Date()): string {
+  return now.toISOString().slice(0, 10);
+}
+
+/**
+ * Computes conservative maximum possible request cost in microdollars
+ * BEFORE calling the AI provider. Returns null if the model has no verified
+ * pricing ceiling so the caller fails closed.
+ */
+export function calculateMaxExtractionCostMicrodollars(
+  providerId: AiExtractorProviderId,
+  model: string
+): number | null {
+  const registryProvider = providerId === "gemini" ? "google" : "openai";
+  const ceiling = EXTRACTION_RATE_CEILINGS[`${registryProvider}:${model}`];
+
+  let inputPerMillion = ceiling?.inputPerMillion;
+  let outputPerMillion = ceiling?.outputPerMillion;
+
+  if (inputPerMillion === undefined || outputPerMillion === undefined) {
+    const priced = pricing.find(
+      (p) =>
+        p.provider === registryProvider &&
+        p.modelId.toLowerCase() === model.toLowerCase()
+    );
+    if (!priced) {
+      return null;
+    }
+    inputPerMillion = priced.inputPerMillion;
+    outputPerMillion = priced.outputPerMillion;
+  }
+
+  const maxOutputTokens = MAX_EXTRACTION_OUTPUT_TOKENS[providerId];
+  // 1M tokens at $X/1M = X dollars = X * 1,000,000 microdollars -> 1 token = X microdollars!
+  const exactMicrodollars =
+    MAX_EXTRACTION_INPUT_TOKENS_CEILING * inputPerMillion +
+    maxOutputTokens * outputPerMillion;
+
+  if (!Number.isFinite(exactMicrodollars) || exactMicrodollars <= 0) {
+    return null;
+  }
+
+  return Math.ceil(exactMicrodollars);
+}
+
+export type BudgetReservationResult =
+  | {
+      ok: true;
+      dayUtc: string;
+      reservedCostMicrodollars: number;
+      totalReservedMicrodollars: number;
+      remainingMicrodollars: number;
+      backend: "supabase" | "dev_memory";
+    }
+  | {
+      ok: false;
+      status: 429 | 503;
+      code: "daily_budget_exhausted" | "budget_unavailable";
+      message: string;
+    };
+
+export interface BudgetOptions extends SupabaseCallOptions {
+  now?: Date;
+  nodeEnv?: string;
+  allowDevFallback?: boolean;
+  capMicrodollars?: number;
+}
+
+const devMemoryDailyBudget = new Map<string, number>();
+
+export function resetDevMemoryDailyBudget(): void {
+  devMemoryDailyBudget.clear();
+}
+
+/**
+ * Atomically reserves conservative max request cost against the $5/day UTC cap
+ * before invoking any AI provider. Fails closed when pricing or durable budget
+ * storage is unavailable, and never releases reservations on upstream timeouts.
+ */
+export async function reserveDailyAiBudget(
+  providerId: AiExtractorProviderId,
+  model: string,
+  options: BudgetOptions = {}
+): Promise<BudgetReservationResult> {
+  const maxCost = calculateMaxExtractionCostMicrodollars(providerId, model);
+  if (maxCost === null) {
+    return {
+      ok: false,
+      status: 503,
+      code: "budget_unavailable",
+      message:
+        "AI extraction is disabled because a verified cost ceiling is unavailable for the configured model. Use manual entry below.",
+    };
+  }
+
+  const cap = options.capMicrodollars ?? DAILY_AI_SPEND_CAP_MICRODOLLARS;
+  const dayUtc = getUtcDayKey(options.now);
+  const nodeEnv = options.nodeEnv ?? process.env.NODE_ENV ?? "development";
+  const allowDevFallback =
+    options.allowDevFallback ??
+    process.env.ALLOW_DEV_IN_MEMORY_LIMITS === "true";
+
+  const hasDb = Boolean(options.config) || isSupabaseConfigured();
+
+  if (hasDb) {
+    const rpcResult = await callSupabaseRpc<
+      Array<{
+        reserved: boolean;
+        total_reserved_microdollars: number;
+        remaining_microdollars: number;
+      }>
+    >(
+      "reserve_ai_daily_budget",
+      {
+        p_day_utc: dayUtc,
+        p_cost_microdollars: maxCost,
+        p_cap_microdollars: cap,
+      },
+      options
+    );
+
+    if (!rpcResult.ok || !Array.isArray(rpcResult.data) || !rpcResult.data[0]) {
+      return {
+        ok: false,
+        status: 503,
+        code: "budget_unavailable",
+        message:
+          "AI extraction is disabled because the durable daily spend budget store is unreachable. Manual workload entry remains available.",
+      };
+    }
+
+    const row = rpcResult.data[0];
+    if (!row.reserved) {
+      return {
+        ok: false,
+        status: 429,
+        code: "daily_budget_exhausted",
+        message:
+          "Public AI extraction has reached its $5.00 daily safety cap (resets at 00:00 UTC). Please use manual workload entry below.",
+      };
+    }
+
+    return {
+      ok: true,
+      dayUtc,
+      reservedCostMicrodollars: maxCost,
+      totalReservedMicrodollars: Number(row.total_reserved_microdollars),
+      remainingMicrodollars: Number(row.remaining_microdollars),
+      backend: "supabase",
+    };
+  }
+
+  if (nodeEnv !== "production" && allowDevFallback) {
+    const current = devMemoryDailyBudget.get(dayUtc) ?? 0;
+    if (current + maxCost > cap) {
+      return {
+        ok: false,
+        status: 429,
+        code: "daily_budget_exhausted",
+        message:
+          "Public AI extraction has reached its $5.00 daily safety cap (resets at 00:00 UTC). Please use manual workload entry below.",
+      };
+    }
+    const next = current + maxCost;
+    devMemoryDailyBudget.set(dayUtc, next);
+    return {
+      ok: true,
+      dayUtc,
+      reservedCostMicrodollars: maxCost,
+      totalReservedMicrodollars: next,
+      remainingMicrodollars: cap - next,
+      backend: "dev_memory",
+    };
+  }
+
+  return {
+    ok: false,
+    status: 503,
+    code: "budget_unavailable",
+    message:
+      "AI extraction is disabled until durable budget protection (Supabase) is configured on the server. Manual workload entry remains available.",
+  };
+}

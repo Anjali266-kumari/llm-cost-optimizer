@@ -11,6 +11,9 @@ import {
 const prevProvider = process.env.AI_EXTRACTION_PROVIDER;
 const prevGeminiKey = process.env.GEMINI_API_KEY;
 const prevOpenAiKey = process.env.OPENAI_API_KEY;
+const prevSupabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
+const prevSupabaseKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+const prevPublicAi = process.env.ENABLE_PUBLIC_AI_EXTRACTION;
 
 afterEach(() => {
   if (prevProvider === undefined) delete process.env.AI_EXTRACTION_PROVIDER;
@@ -21,22 +24,44 @@ afterEach(() => {
 
   if (prevOpenAiKey === undefined) delete process.env.OPENAI_API_KEY;
   else process.env.OPENAI_API_KEY = prevOpenAiKey;
+
+  if (prevSupabaseUrl === undefined) delete process.env.NEXT_PUBLIC_SUPABASE_URL;
+  else process.env.NEXT_PUBLIC_SUPABASE_URL = prevSupabaseUrl;
+
+  if (prevSupabaseKey === undefined) delete process.env.SUPABASE_SERVICE_ROLE_KEY;
+  else process.env.SUPABASE_SERVICE_ROLE_KEY = prevSupabaseKey;
+
+  if (prevPublicAi === undefined) delete process.env.ENABLE_PUBLIC_AI_EXTRACTION;
+  else process.env.ENABLE_PUBLIC_AI_EXTRACTION = prevPublicAi;
 });
 
 describe("Gemini extractor and provider configuration", () => {
-  it("defaults to Google Gemini and switches to OpenAI only when configured", () => {
+  it("defaults to Google Gemini, keeps public AI disabled until verified, and switches to OpenAI only when configured", () => {
     delete process.env.AI_EXTRACTION_PROVIDER;
     delete process.env.GEMINI_API_KEY;
+    delete process.env.NEXT_PUBLIC_SUPABASE_URL;
+    delete process.env.SUPABASE_SERVICE_ROLE_KEY;
+    delete process.env.ENABLE_PUBLIC_AI_EXTRACTION;
     expect(getActiveAiProvider()).toBe("gemini");
 
     const unconfiguredStatus = getAiProviderStatus();
     expect(unconfiguredStatus.providerId).toBe("gemini");
     expect(unconfiguredStatus.privacyTarget).toBe("Google");
     expect(unconfiguredStatus.isFreeTier).toBe(true);
+    expect(unconfiguredStatus.publicAiEnabled).toBe(false);
     expect(unconfiguredStatus.configured).toBe(false);
     expect(unconfiguredStatus.model).toBe(DEFAULT_GEMINI_MODEL);
 
+    // Key + Supabase without explicit ENABLE_PUBLIC_AI_EXTRACTION stays disabled.
     process.env.GEMINI_API_KEY = "dummy-gemini-key";
+    process.env.NEXT_PUBLIC_SUPABASE_URL = "https://example.supabase.co";
+    process.env.SUPABASE_SERVICE_ROLE_KEY = "dummy-service-role-key";
+    expect(getAiProviderStatus().keyConfigured).toBe(true);
+    expect(getAiProviderStatus().budgetProtectionConfigured).toBe(true);
+    expect(getAiProviderStatus().configured).toBe(false);
+
+    // Once operator verifies billing isolation & enables ENABLE_PUBLIC_AI_EXTRACTION=true:
+    process.env.ENABLE_PUBLIC_AI_EXTRACTION = "true";
     expect(getAiProviderStatus().configured).toBe(true);
 
     process.env.AI_EXTRACTION_PROVIDER = "openai";

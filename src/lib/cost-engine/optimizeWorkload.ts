@@ -22,6 +22,13 @@ export interface LeverSavings {
   meterline: number;
 }
 
+export interface PricingSourceInfo {
+  provider: string;
+  modelId: string;
+  sourceUrl: string;
+  checkedAt: string;
+}
+
 export interface WorkloadOptimizationSuccess {
   ok: true;
   workloadId: string;
@@ -29,6 +36,7 @@ export interface WorkloadOptimizationSuccess {
   currentModelId: string;
   recommendedProvider: string;
   recommendedModelId: string;
+  recommendationReason: string;
   current: { monthlyCost: number; annualCost: number };
   optimized: { monthlyCost: number; annualCost: number };
   savings: { monthly: number; annual: number; percentage: number };
@@ -40,6 +48,7 @@ export interface WorkloadOptimizationSuccess {
     easyProvider?: string;
     easyModelId?: string;
   };
+  pricingSources: PricingSourceInfo[];
   assumptions: string[];
   warnings: string[];
 }
@@ -149,6 +158,35 @@ export function optimizeWorkload(
     "Quality tiers are provisional product judgments, not benchmark-verified recommendations."
   );
 
+  const recommendationReason = chosen
+    ? "Lowest estimated list cost among eligible models that meet the selected provisional quality tier."
+    : options.length === 0
+      ? "Keeping current model as baseline because no other eligible model has verified pricing and a matching provisional quality tier."
+      : "No cheaper eligible model was found in the verified registry; keeping current model as baseline.";
+
+  const pricingSourcesMap = new Map<string, PricingSourceInfo>();
+  for (const entry of [original, selected]) {
+    pricingSourcesMap.set(`${entry.provider}:${entry.modelId}`, {
+      provider: entry.provider,
+      modelId: entry.modelId,
+      sourceUrl: entry.sourceUrl,
+      checkedAt: entry.checkedAt,
+    });
+  }
+  if (route.applicable && route.easyProvider && route.easyModelId) {
+    const easyPricing = prices.find(
+      (p) => p.provider === route.easyProvider && p.modelId === route.easyModelId
+    );
+    if (easyPricing) {
+      pricingSourcesMap.set(`${easyPricing.provider}:${easyPricing.modelId}`, {
+        provider: easyPricing.provider,
+        modelId: easyPricing.modelId,
+        sourceUrl: easyPricing.sourceUrl,
+        checkedAt: easyPricing.checkedAt,
+      });
+    }
+  }
+
   return {
     ok: true,
     workloadId: w.id,
@@ -156,6 +194,7 @@ export function optimizeWorkload(
     currentModelId: w.model,
     recommendedProvider: selected.provider,
     recommendedModelId: selected.modelId,
+    recommendationReason,
     current: {
       monthlyCost: current.monthlyCost,
       annualCost: current.annualCost,
@@ -179,6 +218,7 @@ export function optimizeWorkload(
       easyProvider: route.easyProvider,
       easyModelId: route.easyModelId,
     },
+    pricingSources: Array.from(pricingSourcesMap.values()),
     assumptions: [
       `${w.repeatedPrefixPercentage}% of input tokens are assumed to be cache hits; actual cache hit rates, minimum token thresholds, and cache-write fees vary by provider.`,
       `${w.batchEligiblePercentage}% of requests can wait up to 24 hours for batching; batch and cache savings are modeled conservatively without stacking on the same traffic.`,

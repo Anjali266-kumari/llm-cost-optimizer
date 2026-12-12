@@ -1,6 +1,6 @@
 # Prompts
 
-Day 3 introduces server-side natural-language workload extraction in `src/lib/ai/extractPrompt.ts`, invoked via `src/lib/ai/geminiExtractor.ts` (default free-tier `gemini-3.8-flash` using `generationConfig.responseMimeType = "application/json"` + `responseSchema`) or `src/lib/ai/openaiExtractor.ts` (optional `gpt-4o-mini` using OpenAI Structured Outputs `text.format.type = "json_schema"`, `strict: true`).
+Meterline uses server-side AI workload extraction in `src/lib/ai/extractPrompt.ts`, invoked via `src/lib/ai/geminiExtractor.ts` (default free-tier `gemini-3.8-flash` using `generationConfig.responseMimeType = "application/json"` + `responseSchema`) or `src/lib/ai/openaiExtractor.ts` (optional `gpt-4o-mini` using OpenAI Structured Outputs `text.format.type = "json_schema"`, `strict: true`).
 
 ## Extraction Prompt Purpose
 

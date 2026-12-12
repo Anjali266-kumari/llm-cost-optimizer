@@ -3,7 +3,7 @@ import type { ModelPricing } from "../types/pricing";
 /**
  * Centralized text-token list pricing registry in USD per 1M tokens.
  * Only models with verified official pricing are included; models omitted
- * here (such as llama-3.1-8b-instant or legacy Day 1 labels) trigger an
+ * here (such as llama-3.1-8b-instant or legacy model labels) trigger an
  * unavailable-pricing warning instead of fabricated estimates.
  */
 export const pricing: ModelPricing[] = [

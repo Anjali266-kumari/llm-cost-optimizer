@@ -54,3 +54,46 @@ Build plain-English AI workload intake with structured output validation and gra
 
 **Tomorrow:**
 - TODO: fill based on the actual project plan
+
+## Day 4 — 2026-12-12
+
+**Hours worked:** TODO
+
+**Shipped today:**
+- Polished results presentation layer (`src/lib/results/presentation.ts`, `src/components/AnalysisResults.tsx`, `src/components/results/*`)
+- Headline KPI summary cards with zero-baseline safety, percentage badges, and fictional Meterline discount disclosures
+- Accessible sequential savings-lever bar chart with toggleable data table (`SavingsBreakdown`)
+- Per-workload breakdown cards with one-sentence engine reasons, up to 3 eligible model comparisons, expandable assumptions/warnings, and jump links for unpriced workloads
+- Strict boundary-tested opportunity messaging (`> $1,000/mo`, `< $50/mo` or already efficient with `"Price alerts coming soon"`, and partial-coverage suppression)
+- Comprehensive results presentation and boundary tests (`tests/results-presentation.test.ts`)
+
+**Learned:**
+- TODO: fill with my actual learning
+
+**Stuck on:**
+- TODO: fill honestly
+
+**Tomorrow:**
+- TODO: fill based on the actual project plan
+
+## Day 5 — 2026-12-12
+
+**Hours worked:** TODO
+
+**Shipped today:**
+- Database migration (`supabase/migrations/001_initial_reports_leads_guards.sql`) with `reports`, `leads`, `rate_limits`, and `ai_daily_budget` tables, strict RLS (`anon`/`authenticated` revoked), and lock-safe `SECURITY DEFINER` RPCs restricted to `service_role`
+- Report/lead Zod schemas (`src/schemas/report.ts`), Supabase REST/RPC client (`src/lib/supabase/server.ts`), Transactional email via Resend (`src/lib/email/resend.ts`), and report persistence/public-loader service (`src/lib/reports/reportService.ts`)
+- Durable IP rate limiting (`src/lib/security/rateLimit.ts`) and fail-closed `$5/day` UTC atomic AI spend cap (`src/lib/security/aiBudget.ts`) wired into `POST /api/parse-workload` and `POST /api/reports`
+- "Save and email my report" lead capture form (`src/components/results/SaveReportForm.tsx`) integrated below calculated optimization results with public-link and privacy disclosures
+- Public report page (`src/app/report/[reportId]/page.tsx`) rendering validated stored snapshots without lead PII and dynamic Open Graph PNG generation (`src/app/report/[reportId]/opengraph-image.tsx`)
+- Mocked automated test suites covering security limits, budget cap concurrency/reset/fail-closed behavior, report service, API route, public report helpers, and Open Graph summaries
+- Security & QA audit fixes: added explicit `TRUSTED_PROXY_PLATFORM` header policy (`VERCEL=1` auto-detection, ignoring spoofable headers when `"none"`), `ENABLE_PUBLIC_AI_EXTRACTION` default-off gate keeping public AI extraction disabled (`503 ai_disabled`) until key isolation and provider billing caps are verified, `.strict()` enforcement on `storedReportSchema`, `16,384`-byte HTTP body limit and `8,000`-byte UTF-8 input bound with `12,000`-token ceiling on `/api/parse-workload`, plus isolated live verification against configured Supabase RLS, SSR/RSC `/report/[reportId]` output, Open Graph PNG generation, rate-limit RPC, and atomic budget concurrency (using synthetic test keys cleaned up after verification)
+
+**Learned:**
+- TODO: fill with my actual learning
+
+**Stuck on:**
+- TODO: fill honestly
+
+**Tomorrow:**
+- TODO: fill based on the actual project plan

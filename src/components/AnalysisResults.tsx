@@ -1,24 +1,14 @@
 "use client";
 
-import { AlertTriangle, RefreshCw } from "lucide-react";
+import { AlertTriangle, ArrowUp, Mail, RefreshCw } from "lucide-react";
 import type { Workload } from "../types/workload";
-import { optimizeAllWorkloads, type LeverSavings } from "../lib/cost-engine/optimizeWorkload";
-import { getModelDisplayName, getProviderName } from "../data/providers";
-
-const formatCurrency = (value: number) =>
-  new Intl.NumberFormat("en-US", {
-    style: "currency",
-    currency: "USD",
-    maximumFractionDigits: 2,
-  }).format(value);
-
-const leverLabels: Record<keyof LeverSavings, string> = {
-  modelSwitch: "Model switch",
-  caching: "Prompt caching",
-  batching: "Batch processing",
-  routing: "Task routing",
-  meterline: "Meterline discount (hypothetical 20%)",
-};
+import { optimizeAllWorkloads } from "../lib/cost-engine/optimizeWorkload";
+import ResultsOverview from "./results/ResultsOverview";
+import OpportunityMessage from "./results/OpportunityMessage";
+import SavingsBreakdown from "./results/SavingsBreakdown";
+import WorkloadResultCard from "./results/WorkloadResultCard";
+import ResultsAssumptions from "./results/ResultsAssumptions";
+import SaveReportForm from "./results/SaveReportForm";
 
 export default function AnalysisResults({
   workloads,
@@ -32,23 +22,41 @@ export default function AnalysisResults({
   onRecalculate?: () => void;
 }) {
   const result = optimizeAllWorkloads(workloads);
+  const allUnpriced = result.pricedCount === 0;
 
   return (
-    <section className="analysis" aria-live="polite">
-      <div className="eyebrow">DAY 2 · DETERMINISTIC ESTIMATE</div>
-      <h2>Optimization estimate</h2>
-      <p className="analysis-note">
-        Text-token list pricing in USD. Results are deterministic estimates;
-        validate pricing conditions, model quality, and cache/batch eligibility
-        before changing production traffic.
-      </p>
+    <section
+      className="analysis"
+      aria-live="polite"
+      aria-labelledby="results-heading"
+    >
+      <div className="results-top-row">
+        <div>
+          <div className="eyebrow">COST ANALYSIS · DETERMINISTIC ESTIMATE</div>
+          <h2 id="results-heading">Optimization results</h2>
+          <p className="analysis-note">
+            Text-token list pricing in USD. Results are deterministic estimates
+            and depend on your inputs, published list rates, and modeling
+            assumptions.
+          </p>
+        </div>
+        <div className="results-top-actions">
+          <a className="button button-small" href="#save-report-section">
+            <Mail size={13} /> Save and email my report
+          </a>
+          <a className="btn-secondary" href="#manual-workloads">
+            <ArrowUp size={13} /> Edit workloads
+          </a>
+        </div>
+      </div>
 
       {isStale && (
         <div className="stale-banner" role="status">
           <div>
             <AlertTriangle size={16} />
             <span>
-              Your workloads changed since this estimate was calculated.
+              Your workloads changed since this estimate was calculated. Results
+              below reflect your previous snapshot.
             </span>
           </div>
           {onRecalculate && (
@@ -64,141 +72,64 @@ export default function AnalysisResults({
         </div>
       )}
 
-      {!result.complete && (
-        <p className="error" role="alert">
-          Incomplete portfolio coverage: {result.pricedCount} of{" "}
-          {workloads.length} workloads have verified pricing. Totals below
-          include priced workloads only.
-        </p>
+      {allUnpriced ? (
+        <article className="result-card empty-results-card" role="status">
+          <div className="opportunity-icon">
+            <AlertTriangle size={18} />
+          </div>
+          <div>
+            <h3>No priced workloads available to calculate</h3>
+            <p>
+              None of your {workloads.length}{" "}
+              {workloads.length === 1 ? "workload uses" : "workloads use"} a
+              model with verified list pricing in Meterline&apos;s registry.
+              Rather than showing misleading $0.00 totals or empty charts, select
+              a model with verified pricing or review the individual notes
+              below.
+            </p>
+          </div>
+        </article>
+      ) : (
+        <>
+          <ResultsOverview result={result} totalWorkloads={workloads.length} />
+
+          <OpportunityMessage result={result} workloads={workloads} />
+
+          <SavingsBreakdown
+            leverSavings={result.leverSavings}
+            totalMonthlySavings={result.totalMonthlySavings}
+            pricedCount={result.pricedCount}
+          />
+        </>
       )}
 
-      <div className="stats" aria-label="Portfolio cost summary">
-        <div>
-          <span>CURRENT / MONTH</span>
-          <strong>{formatCurrency(result.totalCurrentMonthlyCost)}</strong>
-        </div>
-        <div>
-          <span>OPTIMIZED / MONTH</span>
-          <strong>{formatCurrency(result.totalOptimizedMonthlyCost)}</strong>
-        </div>
-        <div>
-          <span>MONTHLY SAVINGS</span>
-          <strong>{formatCurrency(result.totalMonthlySavings)}</strong>
-        </div>
-        <div>
-          <span>ANNUAL SAVINGS</span>
-          <strong>{formatCurrency(result.totalAnnualSavings)}</strong>
-        </div>
+      <div className="workload-results-header">
+        <h3>Per-workload breakdown</h3>
+        <p className="analysis-note">
+          {result.complete
+            ? `Showing all ${workloads.length} ${workloads.length === 1 ? "workload" : "workloads"}.`
+            : `${result.pricedCount} priced and ${result.unpricedCount} unpriced ${workloads.length === 1 ? "workload" : "workloads"}.`}
+        </p>
       </div>
 
-      {result.pricedCount > 0 && (
-        <article className="result-card">
-          <h3>Portfolio savings breakdown</h3>
-          <p className="analysis-note">
-            Incremental savings ledger across {result.pricedCount} priced{" "}
-            {result.pricedCount === 1 ? "workload" : "workloads"} (no double
-            counting).
-          </p>
-          <ul className="ledger-list">
-            {(Object.keys(leverLabels) as (keyof LeverSavings)[]).map(
-              (key) => (
-                <li key={key}>
-                  <span>{leverLabels[key]}</span>
-                  <strong>{formatCurrency(result.leverSavings[key])} / mo</strong>
-                </li>
-              )
-            )}
-          </ul>
-        </article>
+      {result.workloads.map((item, index) => (
+        <WorkloadResultCard
+          key={item.workloadId}
+          item={item}
+          workload={workloads[index]}
+          index={index}
+        />
+      ))}
+
+      {!allUnpriced && (
+        <ResultsAssumptions result={result} workloads={workloads} />
       )}
 
-      {result.workloads.map((item, index) => {
-        const workload = workloads[index];
-        const title = workload?.name?.trim() || `Workload ${index + 1}`;
-
-        return (
-          <article className="result-card" key={item.workloadId}>
-            <h3>{title}</h3>
-            {!item.ok ? (
-              <p className="error">{item.warning}</p>
-            ) : (
-              <>
-                <p>
-                  <strong>Current:</strong>{" "}
-                  {getProviderName(item.currentProvider)} /{" "}
-                  {getModelDisplayName(
-                    item.currentProvider,
-                    item.currentModelId
-                  )}{" "}
-                  → <strong>Recommended:</strong>{" "}
-                  {getProviderName(item.recommendedProvider)} /{" "}
-                  {getModelDisplayName(
-                    item.recommendedProvider,
-                    item.recommendedModelId
-                  )}
-                </p>
-                <p>
-                  {formatCurrency(item.current.monthlyCost)} →{" "}
-                  {formatCurrency(item.optimized.monthlyCost)} per month ·{" "}
-                  <strong>{formatCurrency(item.savings.monthly)} saved</strong>{" "}
-                  ({item.savings.percentage.toFixed(1)}% ·{" "}
-                  {formatCurrency(item.savings.annual)}/yr)
-                </p>
-
-                <h4>Savings breakdown</h4>
-                <ul className="ledger-list">
-                  {(Object.keys(leverLabels) as (keyof LeverSavings)[]).map(
-                    (key) => (
-                      <li key={key}>
-                        <span>{leverLabels[key]}</span>
-                        <strong>{formatCurrency(item.leverSavings[key])}</strong>
-                      </li>
-                    )
-                  )}
-                </ul>
-
-                <h4>Top eligible models · list-price estimates</h4>
-                {item.topModelOptions.length > 0 ? (
-                  <ul>
-                    {item.topModelOptions.map((option) => (
-                      <li key={`${option.provider}-${option.modelId}`}>
-                        <strong>
-                          {getProviderName(option.provider)} / {option.modelId}
-                        </strong>{" "}
-                        · {option.qualityTier} ·{" "}
-                        {formatCurrency(option.monthlyCost)}/month ·{" "}
-                        {option.monthlySavingsVsCurrent >= 0
-                          ? `${formatCurrency(option.monthlySavingsVsCurrent)} saved`
-                          : `${formatCurrency(Math.abs(option.monthlySavingsVsCurrent))} more`}{" "}
-                        versus current — <em>{option.tradeoff}</em>
-                      </li>
-                    ))}
-                  </ul>
-                ) : (
-                  <p>
-                    No eligible models with verified pricing and a matching
-                    provisional quality tier.
-                  </p>
-                )}
-
-                <h4>Assumptions</h4>
-                <ul>
-                  {item.assumptions.map((assumption) => (
-                    <li key={assumption}>{assumption}</li>
-                  ))}
-                </ul>
-
-                <h4>Warnings &amp; notes</h4>
-                <ul>
-                  {item.warnings.map((warning) => (
-                    <li key={warning}>{warning}</li>
-                  ))}
-                </ul>
-              </>
-            )}
-          </article>
-        );
-      })}
+      <SaveReportForm
+        workloads={workloads}
+        result={result}
+        isStale={isStale}
+      />
     </section>
   );
 }

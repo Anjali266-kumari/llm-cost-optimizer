@@ -2,9 +2,9 @@
 
 ## Overview
 
-Meterline separates workload intake (manual entry and optional Day 3 server-side AI extraction) from a pure, deterministic TypeScript cost and optimization engine (`src/lib/cost-engine` and `src/lib/recommendations`).
+Meterline separates workload intake (manual workload input and optional server-side AI workload intake) from a pure, deterministic TypeScript cost and optimization engine (`src/lib/cost-engine` and `src/lib/recommendations`).
 
-## Day 3 Natural-Language Intake Pipeline
+## AI Workload Intake Pipeline
 
 ```text
 Plain-English description
@@ -17,7 +17,7 @@ Plain-English description
   -> Interactive user review & confirmation UI (src/components/NaturalLanguageIntake.tsx)
   -> Canonical Workload[] validation (src/schemas/workload.ts)
   -> Existing WorkloadList drafts + localStorage
-  -> Day 2 deterministic cost engine (optimizeAllWorkloads)
+  -> Deterministic cost analysis engine (optimizeAllWorkloads)
 ```
 
 Key guardrails:
@@ -68,3 +68,38 @@ Independent savings calculated against the original baseline cannot be summed wi
 Because each stage takes the previous stage's remaining cost as its input (and batching conservatively chooses the cheaper of cached real-time vs. uncached batch for the eligible share), the invariant holds within floating-point tolerance:
 
 `baseline - finalOptimizedCost === modelSwitch + caching + batching + routing + meterline`
+
+## Results Presentation Architecture
+
+Engine results (`PortfolioOptimizationResult` and `WorkloadOptimizationResult`) flow into pure presentation helpers (`src/lib/results/presentation.ts`) and modular UI components (`src/components/results/`):
+
+- `ResultsOverview`: Renders headline monthly/annual spend and savings cards, safe percentage formatting (`null` on `$0.00` baseline so `NaN`/`Infinity` never appear), and the fictional Meterline discount disclosure.
+- `SavingsBreakdown`: Renders an accessible sequential bar chart (`Step 1` through `Step 5`) and toggleable semantic `<table>` driven directly by `result.leverSavings` without recomputing savings in the UI.
+- `OpportunityMessage`: Classifies **complete** portfolios strictly at the `> $1,000/mo` (Meterline opportunity) and `< $50/mo` or zero non-Meterline savings (lean stack + non-functional `"Price alerts coming soon"` notice) boundaries.
+- `WorkloadResultCard` & `ModelComparison`: Displays current vs. recommended models, one-sentence `recommendationReason`, up to three eligible model comparisons (distinguishing lower-cost, current, and higher-cost options), expandable assumptions/warnings, and jump links for unpriced workloads.
+- `ResultsAssumptions`: Separates user-provided inputs, engine assumptions, and official pricing source URLs/dates (`pricingSources`).
+
+### Stale & Partial-Result Handling
+
+- Editing, adding, or removing any workload after calculation compares serialized `Workload[]` snapshots in `WorkloadList.tsx` and surfaces a clear outdated-results banner with a local **Recalculate** button (never triggering AI extraction).
+- When `result.complete === false`, whole-portfolio threshold guidance (`> $1,000` or `< $50`) is withheld in favor of a partial-coverage warning linking directly to each unpriced workload card. When `result.pricedCount === 0`, an informative empty-coverage state replaces KPI cards and charts so unpriced workloads are never displayed as `$0.00`.
+
+## Saved Reports, Leads, Email & Abuse Protection
+
+### Report Persistence & Public/Private Isolation
+
+1. **Client submission (`SaveReportForm`):** Collects `email` (required) plus optional `company`, `role`, and `monthlySpendBand` together with the current validated `Workload[]`, `expectedSnapshot`, and a per-snapshot `idempotencyKey`.
+2. **Server validation & deterministic recompute (`POST /api/reports` -> `handleCreateReportPost` -> `saveReportAndCaptureLead`):**
+   - Rejects payloads above `65,536` bytes (`413`), parses JSON safely, and validates input against `createReportRequestSchema`.
+   - Recomputes `optimizeAllWorkloads(workloads)` strictly on the server (never trusting client-submitted costs/savings) and returns `409 Conflict` if the client snapshot is stale relative to current server calculation.
+   - Calls Postgres RPC `create_report_and_lead_idempotent` (`service_role` only) to atomically create or reuse the opaque 128-bit `base64url` report ID in `public.reports` and private lead row in `public.leads`.
+3. **Public report viewer (`/report/[reportId]` & `/report/[reportId]/opengraph-image.tsx`):**
+   - `loadPublicReportById()` queries **only** `public.reports`, validates `schemaVersion === 1` against `storedReportSchema` (which rejects PII fields), and renders the stored snapshot as-is so historical estimates are never silently recomputed under newer list prices.
+   - Open Graph image generation (`ImageResponse` via `next/og`) renders `Potential annual savings` from the stored snapshot when coverage is complete, or `Incomplete pricing coverage` / `Saved report unavailable` neutrally otherwise—never exposing email, company, role, or client query parameters.
+4. **Transactional email (`src/lib/email/resend.ts`):** Sends HTML + plain-text email via Resend using `Idempotency-Key: meterline-report-<reportId>`. If email fails or Resend is unconfigured after report creation succeeds, the API still returns `201` with the report URL and `emailStatus: "failed" | "not_configured"` so the user never loses access to their saved report.
+
+### IP Rate Limiting & Hard `$5/day` AI Cap
+
+- **IP rate limiting & trusted proxy headers (`src/lib/security/rateLimit.ts`):** Enforced at the top of both `POST /api/parse-workload` (`10` req / `10 min`) and `POST /api/reports` (`10` req / `15 min`). Client IP extraction is strictly gated by `TRUSTED_PROXY_PLATFORM` (`"vercel"` -> `x-vercel-forwarded-for`; `"cloudflare"` -> `cf-connecting-ip`; `"reverse_proxy"` -> `x-real-ip`; `"none"` -> ignores all forwarded headers, including `x-forwarded-for`, collapsing to `"unknown-client"` so attackers cannot bypass limits by rotating spoofed headers). Outside Vercel (`VERCEL=1`), unconfigured deployments default to `"none"`. Identifiers are SHA-256 hashed (`RATE_LIMIT_SALT`) and checked atomically via Postgres `check_and_increment_rate_limit`.
+- **Hard `$5/day` UTC AI budget & default-off safety gate (`src/lib/security/aiBudget.ts`, `src/lib/ai/extractor.ts`):** Public AI extraction remains disabled (`ENABLE_PUBLIC_AI_EXTRACTION=false` / `503 ai_disabled`) unless explicitly enabled after operator verification of key isolation and provider billing protections. When enabled, `POST /api/parse-workload` rejects HTTP bodies > `16,384` bytes (`413`) and descriptions > `8,000` UTF-8 bytes (`400`). Before invoking Gemini or OpenAI, `handleParseWorkloadPost` resolves the configured model's conservative maximum request cost (`calculateMaxExtractionCostMicrodollars`: `12,000` input tokens covering UTF-8 user bytes + system prompt + structured schema + overhead, plus max output/thinking tokens capped via `maxOutputTokens: 4096` / `max_output_tokens: 1500` at ceiling rates) and calls atomic Postgres RPC `reserve_ai_daily_budget` for `getUtcDayKey()` (`5,000,000` microdollars/day cap, resetting at `00:00:00 UTC`). If pricing is unknown or Supabase RPC fails, the endpoint fails closed (`503` / `429`). Reservations are deliberately preserved on upstream timeouts/errors because upstream provider charges may still incur.
+- **No production in-memory fallback & external caveats:** Unless `NODE_ENV !== "production" && ALLOW_DEV_IN_MEMORY_LIMITS === "true"`, missing Supabase configuration disables public AI extraction and report saving (`503`) rather than risking per-instance bypasses across serverless workers. Because an app database cannot prevent spend on the same API key used outside Meterline or cover sudden unannounced provider pricing changes, production requires isolated keys and provider-side billing caps as a secondary defense layer.

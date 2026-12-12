@@ -1,28 +1,198 @@
-import { describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it } from "vitest";
 import { MAX_DESCRIPTION_LENGTH } from "../../src/schemas/workloadExtraction";
-import { handleParseWorkloadPost } from "../../src/lib/ai/parseWorkloadHandler";
+import {
+  handleParseWorkloadPost,
+  MAX_PARSE_WORKLOAD_BODY_BYTES,
+} from "../../src/lib/ai/parseWorkloadHandler";
+import { resetDevMemoryRateLimits } from "../../src/lib/security/rateLimit";
+import { resetDevMemoryDailyBudget } from "../../src/lib/security/aiBudget";
 
-function jsonRequest(body: unknown) {
+function jsonRequest(body: unknown, ip = "198.51.100.10") {
   return new Request("http://localhost:3000/api/parse-workload", {
     method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(body),
+    headers: {
+      "Content-Type": "application/json",
+      "x-real-ip": ip,
+    },
+    body: typeof body === "string" ? body : JSON.stringify(body),
   });
 }
 
+const testGuards = {
+  publicAiEnabled: true,
+  rateLimitOptions: {
+    allowDevFallback: true,
+    nodeEnv: "test",
+    trustedPlatform: "reverse_proxy" as const,
+  },
+  budgetOptions: { allowDevFallback: true, nodeEnv: "test" },
+};
+
+beforeEach(() => {
+  resetDevMemoryRateLimits();
+  resetDevMemoryDailyBudget();
+});
+
 describe("parse-workload API handler", () => {
-  it("rejects empty and oversized descriptions with 400", async () => {
+  it("keeps public AI extraction disabled with 503 ai_disabled when ENABLE_PUBLIC_AI_EXTRACTION is not true", async () => {
+    const prevFlag = process.env.ENABLE_PUBLIC_AI_EXTRACTION;
+    delete process.env.ENABLE_PUBLIC_AI_EXTRACTION;
+    let fetchCalled = false;
+    const mockFetch: typeof fetch = async () => {
+      fetchCalled = true;
+      return new Response("{}", { status: 200 });
+    };
+
+    try {
+      const res = await handleParseWorkloadPost(
+        jsonRequest({ description: "We use GPT-4o for 10k requests/month." }),
+        {
+          provider: "gemini",
+          apiKey: "test-key",
+          fetchFn: mockFetch,
+          rateLimitOptions: testGuards.rateLimitOptions,
+          budgetOptions: testGuards.budgetOptions,
+        }
+      );
+      expect(res.status).toBe(503);
+      expect(fetchCalled).toBe(false);
+      expect((await res.json()).code).toBe("ai_disabled");
+    } finally {
+      if (prevFlag !== undefined) {
+        process.env.ENABLE_PUBLIC_AI_EXTRACTION = prevFlag;
+      }
+    }
+  });
+  it("fails closed with 503 when durable guard storage is unavailable and dev opt-in is disabled", async () => {
+    let fetchCalled = false;
+    const mockFetch: typeof fetch = async () => {
+      fetchCalled = true;
+      return new Response("{}", { status: 200 });
+    };
+
+    const res = await handleParseWorkloadPost(
+      jsonRequest({ description: "We use GPT-4o for 10k requests/month." }),
+      {
+        provider: "gemini",
+        apiKey: "test-key",
+        fetchFn: mockFetch,
+        rateLimitOptions: { allowDevFallback: false, nodeEnv: "production" },
+        budgetOptions: { allowDevFallback: false, nodeEnv: "production" },
+      }
+    );
+
+    expect(res.status).toBe(503);
+    expect(fetchCalled).toBe(false);
+    const data = await res.json();
+    expect(data.code).toBe("rate_limit_unavailable");
+  });
+
+  it("enforces IP rate limiting and daily $5/day budget cap without calling the upstream AI provider", async () => {
+    let providerCalls = 0;
+    const mockFetch: typeof fetch = async () => {
+      providerCalls += 1;
+      return new Response(
+        JSON.stringify({
+          candidates: [
+            {
+              finishReason: "STOP",
+              content: { parts: [{ text: JSON.stringify({ workloads: [] }) }] },
+            },
+          ],
+        }),
+        { status: 200, headers: { "Content-Type": "application/json" } }
+      );
+    };
+
+    // Budget cap smaller than a single request ceiling rejects cleanly (429) without calling provider.
+    const exhaustedRes = await handleParseWorkloadPost(
+      jsonRequest({ description: "We use GPT-4o for 10k requests/month." }),
+      {
+        provider: "gemini",
+        apiKey: "test-key",
+        fetchFn: mockFetch,
+        publicAiEnabled: true,
+        rateLimitOptions: { allowDevFallback: true, nodeEnv: "test" },
+        budgetOptions: {
+          allowDevFallback: true,
+          nodeEnv: "test",
+          capMicrodollars: 1_000,
+        },
+      }
+    );
+    expect(exhaustedRes.status).toBe(429);
+    expect((await exhaustedRes.json()).code).toBe("daily_budget_exhausted");
+    expect(providerCalls).toBe(0);
+
+    // Exhaust 10/10 IP rate limit quota and confirm the 11th returns 429 + Retry-After.
+    for (let i = 0; i < 10; i++) {
+      await handleParseWorkloadPost(
+        jsonRequest({ description: "Test workload prompt" }, "203.0.113.55"),
+        { provider: "gemini", apiKey: "test-key", fetchFn: mockFetch, ...testGuards }
+      );
+    }
+    const rateLimitedRes = await handleParseWorkloadPost(
+      jsonRequest({ description: "Test workload prompt" }, "203.0.113.55"),
+      { provider: "gemini", apiKey: "test-key", fetchFn: mockFetch, ...testGuards }
+    );
+    expect(rateLimitedRes.status).toBe(429);
+    expect(rateLimitedRes.headers.get("Retry-After")).toBeTruthy();
+    expect((await rateLimitedRes.json()).code).toBe("rate_limited");
+    expect(providerCalls).toBe(10);
+  });
+
+  it("rejects empty, oversized UTF-8 multi-byte descriptions, and oversized HTTP payloads", async () => {
     const emptyRes = await handleParseWorkloadPost(
       jsonRequest({ description: "   " }),
-      { provider: "gemini", apiKey: "test-key" }
+      { provider: "gemini", apiKey: "test-key", ...testGuards }
     );
     expect(emptyRes.status).toBe(400);
 
     const longRes = await handleParseWorkloadPost(
       jsonRequest({ description: "x".repeat(MAX_DESCRIPTION_LENGTH + 5) }),
-      { provider: "gemini", apiKey: "test-key" }
+      { provider: "gemini", apiKey: "test-key", ...testGuards }
     );
     expect(longRes.status).toBe(400);
+
+    // 3,000 3-byte characters fit within 4,000 UTF-16 length but exceed 8,000 UTF-8 bytes
+    const multibyteRes = await handleParseWorkloadPost(
+      jsonRequest({ description: "\u4e2d".repeat(3000) }),
+      { provider: "gemini", apiKey: "test-key", ...testGuards }
+    );
+    expect(multibyteRes.status).toBe(400);
+
+    const hugeBodyRes = await handleParseWorkloadPost(
+      jsonRequest("a".repeat(MAX_PARSE_WORKLOAD_BODY_BYTES + 100)),
+      { provider: "gemini", apiKey: "test-key", ...testGuards }
+    );
+    expect(hugeBodyRes.status).toBe(413);
+  });
+
+  it("enforces $5/day budget cap on OpenAI extraction path as well", async () => {
+    let openaiCalls = 0;
+    const mockFetch: typeof fetch = async () => {
+      openaiCalls += 1;
+      return new Response("{}", { status: 200 });
+    };
+
+    const res = await handleParseWorkloadPost(
+      jsonRequest({ description: "We use GPT-4o for 10k requests/month." }),
+      {
+        provider: "openai",
+        apiKey: "test-openai-key",
+        fetchFn: mockFetch,
+        publicAiEnabled: true,
+        rateLimitOptions: testGuards.rateLimitOptions,
+        budgetOptions: {
+          allowDevFallback: true,
+          nodeEnv: "test",
+          capMicrodollars: 1_000,
+        },
+      }
+    );
+    expect(res.status).toBe(429);
+    expect((await res.json()).code).toBe("daily_budget_exhausted");
+    expect(openaiCalls).toBe(0);
   });
 
   it("handles missing API key gracefully for both Gemini and OpenAI", async () => {
@@ -34,7 +204,7 @@ describe("parse-workload API handler", () => {
     try {
       const geminiRes = await handleParseWorkloadPost(
         jsonRequest({ description: "We use GPT-4o for 10k requests/month." }),
-        { provider: "gemini", apiKey: "" }
+        { provider: "gemini", apiKey: "", ...testGuards }
       );
       expect(geminiRes.status).toBe(503);
       const geminiData = await geminiRes.json();
@@ -43,7 +213,7 @@ describe("parse-workload API handler", () => {
 
       const openaiRes = await handleParseWorkloadPost(
         jsonRequest({ description: "We use GPT-4o for 10k requests/month." }),
-        { provider: "openai", apiKey: "" }
+        { provider: "openai", apiKey: "", ...testGuards }
       );
       expect(openaiRes.status).toBe(503);
       const openaiData = await openaiRes.json();
@@ -64,7 +234,7 @@ describe("parse-workload API handler", () => {
 
     const res = await handleParseWorkloadPost(
       jsonRequest({ description: "We use GPT-4o for 10k requests/month." }),
-      { provider: "gemini", apiKey: "test-key", fetchFn: mockFetch }
+      { provider: "gemini", apiKey: "test-key", fetchFn: mockFetch, ...testGuards }
     );
     expect(res.status).toBe(504);
     const data = await res.json();
@@ -87,7 +257,7 @@ describe("parse-workload API handler", () => {
 
     const res1 = await handleParseWorkloadPost(
       jsonRequest({ description: "We use GPT-4o." }),
-      { provider: "gemini", apiKey: "test-key", fetchFn: badJsonFetch }
+      { provider: "gemini", apiKey: "test-key", fetchFn: badJsonFetch, ...testGuards }
     );
     expect(res1.status).toBe(502);
     expect((await res1.json()).code).toBe("invalid_response");
@@ -112,7 +282,7 @@ describe("parse-workload API handler", () => {
 
     const res2 = await handleParseWorkloadPost(
       jsonRequest({ description: "We use GPT-4o." }),
-      { provider: "openai", apiKey: "test-key", fetchFn: badSchemaFetch }
+      { provider: "openai", apiKey: "test-key", fetchFn: badSchemaFetch, ...testGuards }
     );
     expect(res2.status).toBe(502);
     expect((await res2.json()).code).toBe("invalid_response");
@@ -136,7 +306,7 @@ describe("parse-workload API handler", () => {
 
     const res = await handleParseWorkloadPost(
       jsonRequest({ description: "Hello there, how is the weather?" }),
-      { provider: "gemini", apiKey: "test-key", fetchFn: emptyWorkloadsFetch }
+      { provider: "gemini", apiKey: "test-key", fetchFn: emptyWorkloadsFetch, ...testGuards }
     );
     expect(res.status).toBe(422);
     expect((await res.json()).code).toBe("no_workloads");
@@ -206,7 +376,7 @@ describe("parse-workload API handler", () => {
         description:
           "We use GPT-4o for customer support (40k/mo) and Claude Sonnet for code helper (5k/mo).",
       }),
-      { provider: "gemini", apiKey: "test-key", fetchFn: mockFetch }
+      { provider: "gemini", apiKey: "test-key", fetchFn: mockFetch, ...testGuards }
     );
 
     expect(res.status).toBe(200);

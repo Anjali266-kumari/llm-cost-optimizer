@@ -25,11 +25,11 @@ npm run start
 
 Note: `next.config.ts` configures `experimental.turbopackPluginRuntimeStrategy: "workerThreads"` so Turbopack PostCSS/loader transforms run in worker threads without requiring child-process loopback TCP sockets (`127.0.0.1`), which can fail with `EACCES` in restricted Windows environments.
 
-## Day 3 AI Extraction Setup (Optional)
+## AI Workload Intake Setup (Optional)
 
 Manual workload entry works completely without an API key, and manual entries stay in browser `localStorage`.
 
-By default, Day 3 plain-English workload extraction (**Describe your workload**) uses the **Google Gemini API** free-tier-eligible Flash model (`gemini-3.8-flash`) with structured JSON schema output (`responseMimeType: "application/json"` + `responseSchema`). The existing OpenAI integration (`gpt-4o-mini`) is also preserved as an optional server-side provider.
+By default, AI workload intake (**Describe your workload**) uses the **Google Gemini API** free-tier-eligible Flash model (`gemini-3.8-flash`) with structured JSON schema output (`responseMimeType: "application/json"` + `responseSchema`). The existing OpenAI integration (`gpt-4o-mini`) is also preserved as an optional server-side provider.
 
 1. Copy `.env.example` to `.env.local`:
 
@@ -68,13 +68,31 @@ npm run build
 1. **Optional AI intake:** In **Describe your workload**, enter plain-English details (or click **Use example**) and click **Extract workload details**.
 2. **Review & confirm:** Inspect extracted values, fill any missing fields (vague terms like *"most requests"* are never turned into invented percentages), confirm inferred fields, resolve any ambiguous/unsupported models, and click **Add to my workloads** or **Add all valid**.
 3. **Manual entry:** Add or edit workloads directly below. Valid workloads and incomplete drafts are saved separately to browser `localStorage`.
-4. **Calculate optimization:** Click **Calculate optimization** to inspect current vs. optimized monthly/annual spend, the 5-lever incremental savings breakdown, top 3 eligible models, assumptions, and warnings.
-5. **Stale-results detection:** If you add or edit workloads after calculating, the results banner flags that the snapshot is outdated and lets you recalculate.
+4. **Calculate optimization:** Click **Calculate optimization** to inspect headline spend/savings cards, threshold-aware next-step guidance, an accessible sequential savings-lever bar chart (with data-table view), per-workload breakdowns, top-3 model comparisons, assumptions, and official pricing sources.
+5. **Stale-results & partial-coverage handling:** If you add or edit workloads after calculating, the results banner flags that the snapshot is outdated and lets you recalculate. Workloads using unpriced models are excluded from totals with explicit warnings and jump links rather than shown as `$0.00`.
+6. **Save & email public report:** After results are visible, use **Save and email my report** to save a public snapshot (`/report/[reportId]`) and optionally email the link via Resend. Email, company, role, and spend band are kept in private lead storage and excluded from public reports and Open Graph images.
 
-## Current Pricing & Quality Limitations
+## Backend, Email & Abuse-Protection Setup (Optional)
 
-- Pricing data reflects list text-token rates checked on `2026-12-11` for verified provider models (`src/data/pricing.ts`). Some models (such as `llama-3.1-8b-instant` or legacy Day 1 labels) do not have verified official rates in our registry and are excluded from portfolio totals with explicit warnings.
-- Rates that depend on prompt length (`claude-haiku-5-5`, `gemini-3.1-pro-preview`), peak/off-peak hours (`deepseek-flash`, `deepseek-v4-pro` — modeled conservatively at peak rates), promotional expiration (`gemini-3.8-flash`), cache-write/storage surcharges, or regional endpoints are simplified to base text rates and disclosed in warnings.
-- Quality tiers (`frontier`, `strong`, `economy`) and the 70% classification routing split are provisional engineering judgments, not benchmark guarantees.
-- The 20% Meterline committed-capacity discount is a hypothetical assignment assumption, not a commercial offer.
-- Day 4 charts and shareable reporting features are not implemented yet.
+Manual workload entry and local cost analysis work completely without Supabase, Resend, or AI credentials. However, **public report saving**, **transactional report emails**, **durable IP rate limiting**, and **public AI extraction ($5/day hard spend cap)** require Supabase (and Resend for email):
+
+1. **Supabase Postgres setup:**
+   - Create a Supabase project and run the SQL migration in `supabase/migrations/001_initial_reports_leads_guards.sql` (using Supabase SQL Editor or CLI).
+   - The migration creates `public.reports`, `public.leads`, `public.rate_limits`, and `public.ai_daily_budget` with Row Level Security enabled, direct `anon`/`authenticated` privileges revoked, and lock-safe `SECURITY DEFINER` RPCs restricted to `service_role`.
+   - Set `NEXT_PUBLIC_SUPABASE_URL` and server-only `SUPABASE_SERVICE_ROLE_KEY` in `.env.local` (never expose `SUPABASE_SERVICE_ROLE_KEY` via `NEXT_PUBLIC_*`).
+2. **Resend email setup:**
+   - Create a Resend API key and verify your sending domain in Resend.
+   - Set `RESEND_API_KEY` and `REPORT_FROM_EMAIL` (for example, `Meterline <reports@yourdomain.com>`) plus `APP_BASE_URL` in `.env.local`.
+   - Note Resend free-tier limits (`100` emails/day, `3,000`/month at standard free-tier quotas) and note that sending from unverified custom domains fails until domain DNS verification is complete.
+3. **Abuse limits, trusted proxy policy & `$5/day` hard AI cap:**
+   - **IP rate limiting & trusted proxy headers:** Both `/api/parse-workload` (`10` requests per `10 minutes`) and `/api/reports` (`10` requests per `15 minutes`) enforce shared PostgreSQL counters via `check_and_increment_rate_limit`. Raw IPs are SHA-256 hashed (`RATE_LIMIT_SALT`), not stored directly. Set `TRUSTED_PROXY_PLATFORM` explicitly for your edge platform: `"vercel"` (`x-vercel-forwarded-for`), `"cloudflare"` (`cf-connecting-ip`), or `"reverse_proxy"` (`x-real-ip`). When unset/`"none"` (outside Vercel), all forwarded headers including `x-forwarded-for` are ignored and requests share an `"unknown-client"` bucket so attackers cannot bypass limits by spoofing headers.
+   - **Hard `$5/day` UTC AI cap & default-off extraction gate:** Public AI extraction stays disabled by default (`ENABLE_PUBLIC_AI_EXTRACTION=false`) until key isolation, provider-side spend limits, and live model token bounds are verified. When enabled, `POST /api/parse-workload` enforces a `16,384`-byte HTTP body limit and an `8,000`-byte UTF-8 description limit. Before calling Gemini or OpenAI, it computes a conservative worst-case request ceiling in microdollars (`12,000` input tokens covering user bytes + system prompt + structured JSON schema, plus `4,096` Gemini / `1,500` OpenAI max output/thinking tokens at non-promotional ceiling rates) and atomically reserves it in `public.ai_daily_budget` (`00:00:00 UTC` daily reset). Reservations are **not** released on upstream timeouts or errors because provider token charges may still apply.
+   - **Fail-closed posture & external caveats:** If `ENABLE_PUBLIC_AI_EXTRACTION !== "true"`, Supabase durable storage, or verified model ceiling pricing is unavailable, public AI extraction returns `503` (manual workload entry remains available) rather than falling back to unsafe per-instance memory in production. Set `ALLOW_DEV_IN_MEMORY_LIMITS=true` in `.env.local` *only* for local non-production testing when Supabase is absent. **Important:** App-layer reservations strictly cap guarded `/api/parse-workload` requests within `$5.00/day`, assuming keys are NOT shared outside Meterline and provider list pricing hasn't changed; Gemini Tier 1's own spend rate limit is `$10 / 10 min` (~`$250`/mo) rather than `$5/day`, so configure dedicated API keys and Google Cloud / OpenAI account spending limits as a second defense layer (keeping in mind cloud billing limits have propagation lag).
+
+## Current Limitations & Unfinished Verification
+
+- **Deployment, anon-key & AI billing verification:** Automated Vitest suites mock Resend, Gemini, and OpenAI; isolated live verification against the configured Supabase instance confirmed `401` denial on unauthenticated REST access to `leads`/`reports` (no `anon` JWT is present in `.env.local` to run a signed `anon`-role REST query directly), PII-free public report retrieval and SSR/RSC/`<meta>` rendering + OG PNG generation for an isolated synthetic test report, idempotency, rate-limit RPC counting, and atomic `reserve_ai_daily_budget` concurrency without touching user data or sending live test emails. Vercel's edge `x-vercel-forwarded-for` header sanitization requires staging verification directly on Vercel, and live Gemini `gemini-3.8-flash` billing/token bounds remain unverified until tested on an isolated billing-capped project (`ENABLE_PUBLIC_AI_EXTRACTION=false` stays active until verified).
+- **Pricing & quality caveats:** Pricing data reflects list text-token rates checked on `2026-12-11` for verified provider models (`src/data/pricing.ts`). Some models (such as `llama-3.1-8b-instant` or legacy unversioned labels) do not have verified official rates and are excluded from portfolio totals with explicit warnings. Rates varying by prompt length, peak/off-peak hours, promotional windows, cache writes, or regional endpoints are simplified to base text rates and disclosed in warnings. Quality tiers (`frontier`, `strong`, `economy`) and the 70% classification routing split are provisional engineering judgments, not benchmark guarantees.
+- **Assumed discount:** The 20% Meterline committed-capacity discount is a hypothetical assignment assumption, not a commercial offer.
+- **Price-drop alerts:** Automated `"Price alerts coming soon"` price-drop monitoring remains unplanned/unimplemented (lead capture currently emails a saved optimization report link only).
+- **Cost estimates for Supabase / Resend:** Supabase Free tier covers low-traffic prototype databases (`500 MB` DB, pauses after inactivity); Resend Free tier requires domain verification for external recipients and caps monthly/daily volume. Both should be reviewed before production traffic.

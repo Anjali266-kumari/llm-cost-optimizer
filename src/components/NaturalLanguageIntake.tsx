@@ -61,7 +61,9 @@ const fieldLabels: Record<ExtractableFieldKey, string> = {
 };
 
 interface AiStatus {
+  loaded: boolean;
   configured: boolean;
+  disabledReason: string | null;
   providerId: "gemini" | "openai";
   provider: string;
   privacyTarget: string;
@@ -80,7 +82,9 @@ export default function NaturalLanguageIntake({
   const [reviewNotice, setReviewNotice] = useState<string | null>(null);
   const [candidates, setCandidates] = useState<ReviewCandidate[]>([]);
   const [aiStatus, setAiStatus] = useState<AiStatus>({
-    configured: true,
+    loaded: false,
+    configured: false,
+    disabledReason: null,
     providerId: "gemini",
     provider: "Google Gemini",
     privacyTarget: "Google",
@@ -95,7 +99,12 @@ export default function NaturalLanguageIntake({
       .then((data) => {
         if (!active || !data) return;
         setAiStatus({
+          loaded: true,
           configured: Boolean(data.configured),
+          disabledReason:
+            typeof data.disabledReason === "string"
+              ? data.disabledReason
+              : null,
           providerId: data.providerId === "openai" ? "openai" : "gemini",
           provider: String(data.provider || "Google Gemini"),
           privacyTarget: String(data.privacyTarget || "Google"),
@@ -104,7 +113,14 @@ export default function NaturalLanguageIntake({
         });
       })
       .catch(() => {
-        // Keep manual fallback intact if status check fails.
+        if (!active) return;
+        setAiStatus((prev) => ({
+          ...prev,
+          loaded: true,
+          configured: false,
+          disabledReason:
+            "AI extraction availability could not be verified. Manual entry below remains available.",
+        }));
       });
     return () => {
       active = false;
@@ -245,16 +261,18 @@ export default function NaturalLanguageIntake({
         </a>
       </div>
 
-      {!aiStatus.configured && (
+      {aiStatus.loaded && !aiStatus.configured && (
         <div className="intake-alert warn" role="status">
           <AlertTriangle size={15} />
           <span>
-            AI extraction is unavailable because{" "}
-            {aiStatus.providerId === "gemini"
-              ? "GEMINI_API_KEY"
-              : "OPENAI_API_KEY"}{" "}
-            is not configured on the server. Manual entry below works without an
-            API key and keeps data in your browser.
+            {aiStatus.disabledReason ||
+              `AI extraction is unavailable because ${
+                aiStatus.providerId === "gemini"
+                  ? "GEMINI_API_KEY"
+                  : "OPENAI_API_KEY"
+              } or durable spend-cap storage is not configured on the server.`}{" "}
+            Manual entry below works without backend credentials and keeps data
+            in your browser.
           </span>
         </div>
       )}

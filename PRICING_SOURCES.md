@@ -49,4 +49,4 @@ Checked `2026-12-11`. All modeled rates are standard text-token list prices in U
 - Confirm `llama-3.1-8b-instant` directly on `groq.com/pricing` or Groq console before adding a rate.
 - Confirm whether `mistral-small-latest` is eligible for Mistral's 50% Batch API discount.
 - Add optional time-of-day (peak vs. off-peak) modeling for DeepSeek and prompt-length tiering (>100k / >200k) for Anthropic/Gemini if needed in future iterations.
-- Legacy Day 1 model aliases (`Claude Sonnet`, `Gemini Pro`, `DeepSeek Chat`, etc.) remain unpriced if loaded from saved browser storage and show a clear warning.
+- Legacy unversioned model aliases (`Claude Sonnet`, `Gemini Pro`, `DeepSeek Chat`, etc.) remain unpriced if loaded from saved browser storage and show a clear warning.
