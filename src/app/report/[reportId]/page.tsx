@@ -33,6 +33,7 @@ export async function generateMetadata({
   const reportUrl = `${baseUrl}/report/${encodeURIComponent(reportId)}`;
 
   return {
+    metadataBase: new URL(baseUrl),
     title: meta.title,
     description: meta.description,
     robots: {

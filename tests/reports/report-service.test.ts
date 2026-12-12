@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { optimizeAllWorkloads } from "../../src/lib/cost-engine/optimizeWorkload";
 import {
+  getAppBaseUrl,
   loadPublicReportById,
   saveReportAndCaptureLead,
 } from "../../src/lib/reports/reportService";
@@ -345,5 +346,35 @@ describe("reportService persistence, Resend delivery, and public loader", () => 
     });
     expect("email" in sanitizedInput.workloads[0]).toBe(false);
     expect("company" in sanitizedInput.workloads[0]).toBe(false);
+  });
+
+  it("resolves getAppBaseUrl from APP_BASE_URL, VERCEL_PROJECT_PRODUCTION_URL, and VERCEL_URL cleanly", () => {
+    const prevBase = process.env.APP_BASE_URL;
+    const prevEnv = process.env.VERCEL_ENV;
+    const prevProd = process.env.VERCEL_PROJECT_PRODUCTION_URL;
+    const prevVercelUrl = process.env.VERCEL_URL;
+
+    try {
+      delete process.env.APP_BASE_URL;
+      process.env.VERCEL_ENV = "production";
+      process.env.VERCEL_PROJECT_PRODUCTION_URL = "meterline.vercel.app";
+      process.env.VERCEL_URL = "meterline-preview.vercel.app";
+      expect(getAppBaseUrl()).toBe("https://meterline.vercel.app");
+
+      process.env.VERCEL_ENV = "preview";
+      expect(getAppBaseUrl()).toBe("https://meterline-preview.vercel.app");
+
+      process.env.APP_BASE_URL = "https://custom.meterline.dev/";
+      expect(getAppBaseUrl()).toBe("https://custom.meterline.dev");
+    } finally {
+      if (prevBase === undefined) delete process.env.APP_BASE_URL;
+      else process.env.APP_BASE_URL = prevBase;
+      if (prevEnv === undefined) delete process.env.VERCEL_ENV;
+      else process.env.VERCEL_ENV = prevEnv;
+      if (prevProd === undefined) delete process.env.VERCEL_PROJECT_PRODUCTION_URL;
+      else process.env.VERCEL_PROJECT_PRODUCTION_URL = prevProd;
+      if (prevVercelUrl === undefined) delete process.env.VERCEL_URL;
+      else process.env.VERCEL_URL = prevVercelUrl;
+    }
   });
 });
