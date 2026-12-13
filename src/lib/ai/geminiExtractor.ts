@@ -9,7 +9,7 @@ import type { ExtractionCallResult, ExtractOptions } from "./types";
 export const GEMINI_PROVIDER_NAME = "Google Gemini";
 export const GEMINI_PRIVACY_TARGET = "Google";
 export const DEFAULT_GEMINI_MODEL = "gemini-3.8-flash";
-export const GEMINI_TIMEOUT_MS = 25_000;
+export const GEMINI_TIMEOUT_MS = 45_000;
 const GEMINI_API_BASE =
   "https://generativelanguage.googleapis.com/v1beta/models";
 

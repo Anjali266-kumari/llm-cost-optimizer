@@ -8,7 +8,7 @@ Meterline separates workload intake (manual workload input and optional server-s
 
 ```text
 Plain-English description
-  -> POST /api/parse-workload (Zod input validation, 4,000-char cap, 25s timeout)
+  -> POST /api/parse-workload (Zod input validation, 4,000-char / 8,000-byte cap, 45s Gemini timeout)
   -> Server-side structured extraction:
        - Default: Google Gemini REST API (`gemini-3.8-flash`, `responseMimeType` + `responseSchema`, `thinkingLevel: "LOW"` / `thinkingBudget: 0`)
        - Optional: OpenAI Responses API (`gpt-4o-mini`, `json_schema` `strict: true`)

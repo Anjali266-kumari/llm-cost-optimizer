@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import {
   DEFAULT_GEMINI_MODEL,
   extractWorkloadsWithGemini,
+  GEMINI_TIMEOUT_MS,
 } from "../../src/lib/ai/geminiExtractor";
 import {
   getActiveAiProvider,
@@ -51,6 +52,8 @@ describe("Gemini extractor and provider configuration", () => {
     expect(unconfiguredStatus.publicAiEnabled).toBe(false);
     expect(unconfiguredStatus.configured).toBe(false);
     expect(unconfiguredStatus.model).toBe(DEFAULT_GEMINI_MODEL);
+    expect(GEMINI_TIMEOUT_MS).toBeGreaterThanOrEqual(45_000);
+    expect(GEMINI_TIMEOUT_MS).toBeLessThanOrEqual(60_000);
 
     // Key + Supabase without explicit ENABLE_PUBLIC_AI_EXTRACTION stays disabled.
     process.env.GEMINI_API_KEY = "dummy-gemini-key";
