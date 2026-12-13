@@ -310,7 +310,7 @@ export default function NaturalLanguageIntake({
               credentials remain on the server, and no optimization runs until
               you review and confirm.
               {aiStatus.isFreeTier
-                ? " On the Gemini API Free Tier, inputs may be used by Google to improve its products under Google's API terms."
+                ? " On the Gemini API Free Tier, inputs and outputs may be reviewed by humans and used by Google to improve its products under Google's API terms. Do not submit sensitive, confidential, or personal information (use manual entry below instead)."
                 : ""}
             </small>
             <span className="char-count">

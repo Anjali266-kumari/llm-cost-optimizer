@@ -1,8 +1,16 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import {
+  buildUserExtractionPrompt,
+  extractionJsonSchema,
+  geminiExtractionResponseSchema,
+  WORKLOAD_EXTRACTION_SYSTEM_PROMPT,
+} from "../../src/lib/ai/extractPrompt";
+import {
   calculateMaxExtractionCostMicrodollars,
   DAILY_AI_SPEND_CAP_MICRODOLLARS,
   getUtcDayKey,
+  MAX_DESCRIPTION_UTF8_BYTES,
+  MAX_EXTRACTION_INPUT_TOKENS_CEILING,
   reserveDailyAiBudget,
   resetDevMemoryDailyBudget,
 } from "../../src/lib/security/aiBudget";
@@ -214,16 +222,35 @@ describe("IP extraction, hashing, and durable rate limiting", () => {
 });
 
 describe("hard $5/day UTC AI spend cap & atomic reservation", () => {
+  it("keeps input token ceiling strictly above measured serialized prompt, schema, and max UTF-8 user bytes", () => {
+    const fixedGeminiBytes =
+      Buffer.byteLength(WORKLOAD_EXTRACTION_SYSTEM_PROMPT, "utf8") +
+      Buffer.byteLength(buildUserExtractionPrompt(""), "utf8") +
+      Buffer.byteLength(JSON.stringify(geminiExtractionResponseSchema), "utf8");
+    const fixedOpenAiBytes =
+      Buffer.byteLength(WORKLOAD_EXTRACTION_SYSTEM_PROMPT, "utf8") +
+      Buffer.byteLength(buildUserExtractionPrompt(""), "utf8") +
+      Buffer.byteLength(JSON.stringify(extractionJsonSchema), "utf8");
+
+    expect(fixedGeminiBytes + MAX_DESCRIPTION_UTF8_BYTES).toBe(12_172);
+    expect(fixedGeminiBytes + MAX_DESCRIPTION_UTF8_BYTES).toBeLessThan(
+      MAX_EXTRACTION_INPUT_TOKENS_CEILING
+    );
+    expect(fixedOpenAiBytes + MAX_DESCRIPTION_UTF8_BYTES).toBeLessThan(
+      MAX_EXTRACTION_INPUT_TOKENS_CEILING
+    );
+  });
+
   it("computes worst-case ceilings for verified models and fails closed on unknown models", () => {
-    // gemini-3.8-flash ceiling: 12,000 * $1.50 + 4,096 * $7.50 = 18,000 + 30,720 = 48,720 microdollars
+    // gemini-3.8-flash ceiling: 16,000 * $1.50 + 4,096 * $7.50 = 24,000 + 30,720 = 54,720 microdollars
     expect(
       calculateMaxExtractionCostMicrodollars("gemini", "gemini-3.8-flash")
-    ).toBe(48_720);
+    ).toBe(54_720);
 
-    // gpt-4o-mini ceiling: 12,000 * $0.15 + 1,500 * $0.60 = 1,800 + 900 = 2,700 microdollars
+    // gpt-4o-mini ceiling: 16,000 * $0.15 + 1,500 * $0.60 = 2,400 + 900 = 3,300 microdollars
     expect(
       calculateMaxExtractionCostMicrodollars("openai", "gpt-4o-mini")
-    ).toBe(2_700);
+    ).toBe(3_300);
 
     // Unknown/unpriced model fails closed cleanly (null)
     expect(
@@ -299,9 +326,9 @@ describe("hard $5/day UTC AI spend cap & atomic reservation", () => {
       );
     };
 
-    // Use a $0.10 test cap so 3 parallel gemini-3.8-flash reservations ($0.04872 each)
-    // only admit 2 ($0.09744) and strictly block the 3rd without overshooting $0.10.
-    const cap10Cents = 100_000;
+    // Use a $0.12 test cap so 3 parallel gemini-3.8-flash reservations ($0.05472 each)
+    // only admit 2 ($0.10944) and strictly block the 3rd without overshooting $0.12.
+    const cap12Cents = 120_000;
     const dec12BeforeMidnight = new Date("2026-12-12T23:59:59.900Z");
 
     const concurrentResults = await Promise.all([
@@ -309,19 +336,19 @@ describe("hard $5/day UTC AI spend cap & atomic reservation", () => {
         config: supabaseTestConfig,
         fetchFn: atomicRpcFetch,
         now: dec12BeforeMidnight,
-        capMicrodollars: cap10Cents,
+        capMicrodollars: cap12Cents,
       }),
       reserveDailyAiBudget("gemini", "gemini-3.8-flash", {
         config: supabaseTestConfig,
         fetchFn: atomicRpcFetch,
         now: dec12BeforeMidnight,
-        capMicrodollars: cap10Cents,
+        capMicrodollars: cap12Cents,
       }),
       reserveDailyAiBudget("gemini", "gemini-3.8-flash", {
         config: supabaseTestConfig,
         fetchFn: atomicRpcFetch,
         now: dec12BeforeMidnight,
-        capMicrodollars: cap10Cents,
+        capMicrodollars: cap12Cents,
       }),
     ]);
 
@@ -329,8 +356,8 @@ describe("hard $5/day UTC AI spend cap & atomic reservation", () => {
     const rejected = concurrentResults.filter((r) => !r.ok);
     expect(admitted).toHaveLength(2);
     expect(rejected).toHaveLength(1);
-    expect(sharedTotal).toBe(2 * 48_720);
-    expect(sharedTotal).toBeLessThanOrEqual(cap10Cents);
+    expect(sharedTotal).toBe(2 * 54_720);
+    expect(sharedTotal).toBeLessThanOrEqual(cap12Cents);
 
     // At 00:00:00 UTC next day, daily key rolls over and permits fresh budget
     const dec13Midnight = new Date("2026-12-13T00:00:00.000Z");
@@ -344,7 +371,7 @@ describe("hard $5/day UTC AI spend cap & atomic reservation", () => {
         config: supabaseTestConfig,
         fetchFn: atomicRpcFetch,
         now: dec13Midnight,
-        capMicrodollars: cap10Cents,
+        capMicrodollars: cap12Cents,
       }
     );
     expect(nextDayResult.ok).toBe(true);
@@ -367,7 +394,7 @@ describe("hard $5/day UTC AI spend cap & atomic reservation", () => {
       body: JSON.stringify({ description: "We use GPT-4o 10k times a month." }),
     });
 
-    // Cap = 50,000 microdollars: fits 1 gemini-3.8-flash reservation (39,720) but NOT 2.
+    // Cap = 60,000 microdollars: fits 1 gemini-3.8-flash reservation (54,720) but NOT 2.
     const first = await handleParseWorkloadPost(req.clone(), {
       provider: "gemini",
       apiKey: "test-key",
@@ -377,7 +404,7 @@ describe("hard $5/day UTC AI spend cap & atomic reservation", () => {
       budgetOptions: {
         allowDevFallback: true,
         nodeEnv: "test",
-        capMicrodollars: 50_000,
+        capMicrodollars: 60_000,
       },
     });
     expect(first.status).toBe(504);
@@ -392,7 +419,7 @@ describe("hard $5/day UTC AI spend cap & atomic reservation", () => {
       budgetOptions: {
         allowDevFallback: true,
         nodeEnv: "test",
-        capMicrodollars: 50_000,
+        capMicrodollars: 60_000,
       },
     });
     expect(second.status).toBe(429);

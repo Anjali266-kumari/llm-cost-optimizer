@@ -13,11 +13,18 @@ import type { AiExtractorProviderId } from "../ai/types";
 export const DAILY_AI_SPEND_CAP_MICRODOLLARS = 5_000_000;
 
 /**
- * Conservative input token ceiling covering MAX_DESCRIPTION_UTF8_BYTES (8,000 bytes,
- * worst-case 1 UTF-8 byte/token for BPE) + system prompt (~1.7k bytes) +
- * JSON extraction schema (~1.5k bytes) + framing/API overhead.
+ * Conservative input token ceiling covering measured serialized request parts:
+ * - User description <= 8,000 UTF-8 bytes
+ * - System prompt (2,482 UTF-8 bytes) + prompt wrapper (139 bytes)
+ * - Structured output JSON schema (1,551 bytes Gemini / 1,549 bytes OpenAI)
+ * Total serialized payload bytes <= 12,172 bytes, leaving 3,828 tokens of
+ * headroom for JSON framing and internal schema-grammar overhead.
+ * Note: Because Gemini `:countTokens` excludes `responseSchema` while
+ * `usageMetadata.promptTokenCount` includes schema-derived internal tokens
+ * without a published worst-case multiplier, this ceiling is conservative
+ * engineering headroom rather than a mathematical proof.
  */
-export const MAX_EXTRACTION_INPUT_TOKENS_CEILING = 12_000;
+export const MAX_EXTRACTION_INPUT_TOKENS_CEILING = 16_000;
 export const MAX_DESCRIPTION_UTF8_BYTES = 8_000;
 
 export const MAX_EXTRACTION_OUTPUT_TOKENS: Record<AiExtractorProviderId, number> =
