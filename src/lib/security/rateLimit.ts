@@ -5,7 +5,7 @@ import {
   type SupabaseCallOptions,
 } from "../supabase/server";
 
-export type RateLimitScope = "ai" | "report" | "price_alert";
+export type RateLimitScope = "ai" | "report" | "price_alert" | "call_request";
 
 export interface RateLimitRule {
   windowSeconds: number;
@@ -22,6 +22,10 @@ export const RATE_LIMIT_RULES: Record<RateLimitScope, RateLimitRule> = {
     maxRequests: 10,
   },
   price_alert: {
+    windowSeconds: 900, // 15 minutes
+    maxRequests: 10,
+  },
+  call_request: {
     windowSeconds: 900, // 15 minutes
     maxRequests: 10,
   },
@@ -199,7 +203,9 @@ export async function checkIpRateLimit(
             ? "Too many AI extraction requests from your network. Please wait a few minutes and try again, or use manual entry below."
             : scope === "price_alert"
               ? "Too many price-alert signup requests from your network. Please wait a few minutes before trying again."
-              : "Too many report submissions from your network. Please wait a few minutes before trying again.",
+              : scope === "call_request"
+                ? "Too many call request submissions from your network. Please wait a few minutes before trying again."
+                : "Too many report submissions from your network. Please wait a few minutes before trying again.",
       };
     }
 
@@ -240,7 +246,9 @@ export async function checkIpRateLimit(
             ? "Too many AI extraction requests from your network. Please wait a few minutes and try again, or use manual entry below."
             : scope === "price_alert"
               ? "Too many price-alert signup requests from your network. Please wait a few minutes before trying again."
-              : "Too many report submissions from your network. Please wait a few minutes before trying again.",
+              : scope === "call_request"
+                ? "Too many call request submissions from your network. Please wait a few minutes before trying again."
+                : "Too many report submissions from your network. Please wait a few minutes before trying again.",
       };
     }
 

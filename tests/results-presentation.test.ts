@@ -377,7 +377,59 @@ describe("results presentation logic and components", () => {
       })
     );
     expect(highHtml).toContain("fictional assignment assumption");
+    expect(highHtml).toContain("Request a call");
     expect(highHtml).not.toContain("Book a call");
+    expect(highHtml).not.toContain("Email us");
+
+    // Stale high-savings results must hide "Request a call" until recalculated
+    const staleHighHtml = renderToStaticMarkup(
+      createElement(OpportunityMessage, {
+        result: makePortfolioResult({
+          totalMonthlySavings: 1200,
+        }),
+        workloads: [sampleWorkload],
+        isStale: true,
+      })
+    );
+    expect(staleHighHtml).not.toContain("Request a call");
+    expect(staleHighHtml).toContain("Recalculate above");
+
+    // Read-only public report mode must not show "Request a call"
+    const publicHighHtml = renderToStaticMarkup(
+      createElement(OpportunityMessage, {
+        result: makePortfolioResult({
+          totalMonthlySavings: 1200,
+        }),
+        workloads: [sampleWorkload],
+        allowCallRequest: false,
+      })
+    );
+    expect(publicHighHtml).not.toContain("Request a call");
+
+    // Exact $1,000/month is not strictly greater than $1,000
+    const boundaryHighHtml = renderToStaticMarkup(
+      createElement(OpportunityMessage, {
+        result: makePortfolioResult({
+          totalMonthlySavings: 1000,
+        }),
+        workloads: [sampleWorkload],
+      })
+    );
+    expect(boundaryHighHtml).not.toContain("Request a call");
+
+    // Partial coverage > $1,000 must not show "Request a call"
+    const partialHighHtml = renderToStaticMarkup(
+      createElement(OpportunityMessage, {
+        result: makePortfolioResult({
+          totalMonthlySavings: 1500,
+          complete: false,
+          pricedCount: 1,
+          unpricedCount: 1,
+        }),
+        workloads: [sampleWorkload],
+      })
+    );
+    expect(partialHighHtml).not.toContain("Request a call");
   });
 
   it("renders stale banner when workloads changed since calculation", () => {

@@ -1906,6 +1906,128 @@ footer {
   color: #425a4f;
 }
 
+.opportunity-stale-note {
+  margin: 12px 0 0;
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: #fffbeb;
+  border: 1px solid #f5deb3;
+  font-size: 13px;
+  color: #6b4e16;
+}
+
+.request-call-box {
+  margin-top: 14px;
+}
+
+.request-call-trigger-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 12px;
+}
+
+.request-call-trigger-hint {
+  font-size: 12.5px;
+  color: #43574d;
+  line-height: 1.45;
+}
+
+.request-call-panel {
+  margin-top: 12px;
+  padding: 16px;
+  border-radius: 12px;
+  background: #ffffff;
+  border: 1px solid #d5e3db;
+}
+
+.request-call-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.request-call-head h4 {
+  margin: 0;
+  font-size: 16px;
+  color: #13221c;
+}
+
+.request-call-honesty,
+.request-call-disclosure {
+  margin: 6px 0;
+  font-size: 13px;
+  line-height: 1.5;
+  color: #3d4f46;
+}
+
+.request-call-form {
+  margin-top: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.request-call-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.request-call-form .field textarea {
+  width: 100%;
+  box-sizing: border-box;
+  border: 1px solid #cfd9d3;
+  border-radius: 8px;
+  padding: 9px 11px;
+  font: inherit;
+  font-size: 14px;
+  color: #13221c;
+  background: #ffffff;
+  resize: vertical;
+  min-height: 76px;
+}
+
+.request-call-form .field textarea:focus {
+  outline: 2px solid rgba(15, 76, 58, 0.18);
+  border-color: #0f4c3a;
+}
+
+.request-call-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+.request-call-success {
+  padding: 14px;
+  background: #edf7f1;
+  border: 1px solid #bfe2cd;
+  border-radius: 10px;
+}
+
+.request-call-success p {
+  margin: 6px 0 8px;
+  font-size: 13.5px;
+  color: #24382f;
+}
+
+.request-call-privacy-foot {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 12px;
+  color: #425a4f;
+}
+
+.req-mark {
+  color: #b42318;
+}
+
 @media (max-width: 800px) {
   .nav nav {
     display: none;
@@ -2021,15 +2143,23 @@ footer {
   .save-report-card {
     padding: 16px;
   }
-  .save-report-grid {
+  .save-report-grid,
+  .request-call-grid {
     grid-template-columns: 1fr;
   }
   .public-report-banner,
   .save-report-privacy,
   .report-error-card,
-  .price-alert-input-row {
+  .price-alert-input-row,
+  .request-call-trigger-row,
+  .request-call-actions {
     flex-direction: column;
     align-items: stretch;
+  }
+  .request-call-trigger-row .button,
+  .request-call-actions button {
+    width: 100%;
+    justify-content: center;
   }
   .price-alert-email-field {
     flex: 0 0 auto;

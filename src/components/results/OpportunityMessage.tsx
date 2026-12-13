@@ -6,16 +6,19 @@ import {
   formatCurrency,
 } from "../../lib/results/presentation";
 import PriceAlertSignupForm from "./PriceAlertSignupForm";
+import RequestCallForm from "./RequestCallForm";
 
 export default function OpportunityMessage({
   result,
   workloads,
   allowPriceAlertSignup = true,
+  allowCallRequest = true,
   isStale = false,
 }: {
   result: PortfolioOptimizationResult;
   workloads: Workload[];
   allowPriceAlertSignup?: boolean;
+  allowCallRequest?: boolean;
   isStale?: boolean;
 }) {
   const summary = classifyPortfolioOpportunity(result);
@@ -99,6 +102,19 @@ export default function OpportunityMessage({
             models on a representative evaluation set and verify cache-hit and
             batch-eligible traffic shares before changing production routing.
           </p>
+          {allowCallRequest &&
+            (isStale ? (
+              <p className="opportunity-stale-note" role="status">
+                <strong>Results outdated:</strong> Recalculate above to check
+                whether your updated portfolio qualifies to request a call.
+              </p>
+            ) : (
+              <RequestCallForm
+                result={result}
+                workloads={workloads}
+                isStale={isStale}
+              />
+            ))}
         </div>
       </section>
     );

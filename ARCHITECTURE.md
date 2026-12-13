@@ -93,6 +93,13 @@ Engine results (`PortfolioOptimizationResult` and `WorkloadOptimizationResult`) 
 3. `POST /api/price-alerts` (`handleCreatePriceAlertPost`) enforces `"price_alert"` IP rate limiting (`10` req / `15 min`), `16,384`-byte body cap, `.strict()` Zod schema (`priceAlertSignupRequestSchema`), and calls `upsert_price_alert_signup` RPC (`supabase/migrations/002_price_alert_signups.sql`) which deduplicates by `idempotency_key` OR `(email_normalized, stack_fingerprint)` and blocks `anon`/`authenticated` reads via RLS + `REVOKE ALL`.
 4. Returns `{ signupId, isDuplicate, monitoredModelCount, automatedAlertsActive: false, message }` without returning or logging `email`, honestly noting automated monitoring/alerts are not active yet.
 
+### High-Savings Call Request Persistence (`> $1,000/mo`)
+
+1. Rendered strictly inside `OpportunityMessage` (`RequestCallForm`) when `summary.state === "high_savings"` (`complete === true`, `pricedCount > 0`, `totalMonthlySavings > 1000`), `!isStale`, and `allowCallRequest` is true (excluded on `partial_coverage`, stale results, and read-only `/report/[reportId]` pages). No separate "Email us" or "Book a call" buttons are rendered.
+2. Uses `.strict()` Zod schema (`createCallRequestSchema` in `src/schemas/callRequest.ts`) validating required `email`, optional `company` (`<= 120`), `role` (`<= 120`), `message` (`<= 1,000`), `idempotencyKey`, and requiring `workloads` or a verified `reportId`.
+3. `POST /api/call-requests` (`handleCreateCallRequestPost`) enforces `"call_request"` IP rate limiting (`10` req / `15 min`), `32,768`-byte body cap, never trusts client-supplied costs (recomputing `optimizeAllWorkloads(workloads)` or loading validated `public.reports` snapshots on the server), rejects stale snapshots (`409 stale_snapshot`) and ineligible or partial portfolios (`422 not_high_savings`), and calls atomic Postgres RPC `upsert_call_request` (`supabase/migrations/003_call_requests.sql`) to deduplicate by `idempotency_key` OR `(email_normalized, snapshot_fingerprint)` with RLS blocking `anon`/`authenticated`.
+4. Returns `{ requestId, isDuplicate, estimatedMonthlySavings, estimatedAnnualSavings, automatedFollowUpActive: false, message }` without echoing email, company, role, or message, clearly disclosing that submitting records a request only and does not book a meeting.
+
 ### Report Persistence & Public/Private Isolation
 
 1. **Client submission (`SaveReportForm`):** Collects `email` (required) plus optional `company`, `role`, and `monthlySpendBand` together with the current validated `Workload[]`, `expectedSnapshot`, and a per-snapshot `idempotencyKey`.

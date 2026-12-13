@@ -116,3 +116,22 @@ Build plain-English AI workload intake with structured output validation and gra
 
 **Tomorrow:**
 - TODO: fill based on the actual project plan
+
+## Day 7 — 2026-12-13
+
+**Hours worked:** TODO
+
+**Shipped today:**
+- Separate private call-request migration (`supabase/migrations/003_call_requests.sql`) with `public.call_requests` table, RLS + `anon`/`authenticated` revocation, server-verified savings constraint (`estimated_monthly_savings > 1000`), and atomic idempotent `upsert_call_request` RPC
+- Call-request Zod schema (`src/schemas/callRequest.ts`), server-side deterministic recomputation & snapshot verification service (`src/lib/callRequests/callRequestService.ts`), `"call_request"` IP rate-limited handler (`src/lib/callRequests/callRequestHandler.ts`), and `GET`/`POST /api/call-requests` (`src/app/api/call-requests/route.ts`)
+- Expandable `RequestCallForm` (`src/components/results/RequestCallForm.tsx`) integrated into `OpportunityMessage` exclusively for complete, non-stale `> $1,000/month` estimates (hidden on stale snapshots, partial coverage, and read-only `/report/[reportId]` pages, with no `"Email us"` or `"Book a call"` buttons) plus honest manual-request / fictional-company disclosures
+- Mocked Vitest coverage (`tests/call-requests/call-requests.test.ts` and `tests/results-presentation.test.ts`) plus updated `README.md`, `ARCHITECTURE.md`, and `TESTS.md`
+
+**Learned:**
+- TODO: fill with my actual learning
+
+**Stuck on:**
+- TODO: fill honestly
+
+**Tomorrow:**
+- TODO: fill based on the actual project plan

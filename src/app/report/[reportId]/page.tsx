@@ -206,6 +206,7 @@ export default async function PublicReportPage({
                   result={result}
                   workloads={report.workloads}
                   allowPriceAlertSignup={false}
+                  allowCallRequest={false}
                 />
 
                 <SavingsBreakdown
