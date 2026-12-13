@@ -320,9 +320,12 @@ export default function NaturalLanguageIntake({
         </div>
 
         {error && (
-          <p role="alert" className="intake-error">
-            {error}
-          </p>
+          <div role="alert" className="intake-error">
+            <span>{error}</span>{" "}
+            <a className="text-link" href="#manual-workloads">
+              Enter workloads manually below
+            </a>
+          </div>
         )}
 
         <div className="intake-actions">

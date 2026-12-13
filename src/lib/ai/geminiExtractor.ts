@@ -100,7 +100,7 @@ function classifyGeminiHttpError(
       code: "rate_limited",
       httpStatus: 429,
       message:
-        "Gemini API free-tier quota or rate limit was reached. Wait a moment, check your Google AI Studio quota, or use manual entry below.",
+        "Gemini API free-tier quota or temporary rate limit has been reached. Wait a moment and try again, or enter your workloads manually below (manual entry has no quota limit and runs locally in your browser).",
     };
   }
 

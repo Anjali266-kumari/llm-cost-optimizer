@@ -107,6 +107,8 @@ describe("Gemini extractor and provider configuration", () => {
     expect(result.code).toBe("rate_limited");
     expect(result.status).toBe(429);
     expect(result.message).toContain("free-tier quota");
+    expect(result.message).toContain("manually below");
+    expect(result.message).not.toContain("AI Studio");
   });
 
   it("handles Gemini timeouts and safety blocks gracefully", async () => {

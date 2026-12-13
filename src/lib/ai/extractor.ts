@@ -103,7 +103,7 @@ export function getAiProviderStatus(
   let disabledReason: string | null = null;
   if (!publicAiEnabled) {
     disabledReason =
-      "Public AI extraction is disabled by default until key isolation, provider-side billing limits, and live model token limits are verified (set ENABLE_PUBLIC_AI_EXTRACTION=true after verifying).";
+      "Public AI workload extraction is currently paused while provider spending controls and key isolation are finalized.";
   } else if (!keyConfigured) {
     disabledReason = `AI extraction is unavailable because ${
       isOpenAi ? "OPENAI_API_KEY" : "GEMINI_API_KEY"
