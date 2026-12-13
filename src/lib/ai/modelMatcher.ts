@@ -61,6 +61,9 @@ const providerAliases: Record<string, string> = {
 };
 
 const exactModelAliases: Record<string, { provider: string; modelId: string }> = {
+  "gpt-5.4": { provider: "openai", modelId: "gpt-5.4" },
+  gpt54: { provider: "openai", modelId: "gpt-5.4" },
+  "openai-gpt-5.4": { provider: "openai", modelId: "gpt-5.4" },
   "gpt-4o": { provider: "openai", modelId: "GPT-4o" },
   "openai-gpt-4o": { provider: "openai", modelId: "GPT-4o" },
   gpt4o: { provider: "openai", modelId: "GPT-4o" },
@@ -81,6 +84,14 @@ const exactModelAliases: Record<string, { provider: string; modelId: string }> =
     modelId: "gemini-3.1-pro-preview",
   },
   "gemini-3.8-flash": { provider: "google", modelId: "gemini-3.8-flash" },
+  "gemini-3.5-flash-lite": {
+    provider: "google",
+    modelId: "gemini-3.5-flash-lite",
+  },
+  "gemini-3.5-flash": {
+    provider: "google",
+    modelId: "gemini-3.5-flash-lite",
+  },
   "mistral-large-latest": {
     provider: "mistral",
     modelId: "mistral-large-latest",
@@ -102,6 +113,22 @@ const exactModelAliases: Record<string, { provider: string; modelId: string }> =
   "deepseek-flash": { provider: "deepseek", modelId: "deepseek-flash" },
   "deepseek-v4.1-flash": { provider: "deepseek", modelId: "deepseek-flash" },
   "deepseek-v4-flash": { provider: "deepseek", modelId: "deepseek-flash" },
+  "openai-gpt-oss-120b": {
+    provider: "groq",
+    modelId: "openai/gpt-oss-120b",
+  },
+  "gpt-oss-120b": {
+    provider: "groq",
+    modelId: "openai/gpt-oss-120b",
+  },
+  "openai-gpt-oss-20b": {
+    provider: "groq",
+    modelId: "openai/gpt-oss-20b",
+  },
+  "gpt-oss-20b": {
+    provider: "groq",
+    modelId: "openai/gpt-oss-20b",
+  },
   "llama-3.3-70b-versatile": {
     provider: "groq",
     modelId: "llama-3.3-70b-versatile",
@@ -155,13 +182,17 @@ const ambiguousModelFamilies: Record<
   },
   "gemini-flash": {
     provider: "google",
-    modelIds: ["gemini-3.8-flash"],
+    modelIds: ["gemini-3.8-flash", "gemini-3.5-flash-lite"],
     reason:
-      '"Gemini Flash" does not specify an exact version. Confirm whether you use gemini-3.8-flash or select another model.',
+      '"Gemini Flash" does not specify an exact version. Confirm whether you use gemini-3.8-flash or gemini-3.5-flash-lite.',
   },
   gemini: {
     provider: "google",
-    modelIds: ["gemini-3.1-pro-preview", "gemini-3.8-flash"],
+    modelIds: [
+      "gemini-3.1-pro-preview",
+      "gemini-3.8-flash",
+      "gemini-3.5-flash-lite",
+    ],
     reason: "Multiple Gemini models exist; choose the exact model you run.",
   },
   "mistral-large": {
@@ -178,13 +209,18 @@ const ambiguousModelFamilies: Record<
   },
   gpt: {
     provider: "openai",
-    modelIds: ["GPT-4o", "GPT-4o mini"],
+    modelIds: ["gpt-5.4", "GPT-4o", "GPT-4o mini"],
     reason: "Multiple OpenAI GPT models exist; choose the exact model you run.",
   },
   deepseek: {
     provider: "deepseek",
     modelIds: ["deepseek-v4-pro", "deepseek-flash"],
     reason: "Multiple DeepSeek models exist; choose the exact model you run.",
+  },
+  "gpt-oss": {
+    provider: "groq",
+    modelIds: ["openai/gpt-oss-120b", "openai/gpt-oss-20b"],
+    reason: "Multiple GPT-OSS sizes exist on Groq; choose 120B or 20B.",
   },
   llama: {
     provider: "groq",

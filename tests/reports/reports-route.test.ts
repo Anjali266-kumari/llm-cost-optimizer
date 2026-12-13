@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { optimizeAllWorkloads } from "../../src/lib/cost-engine/optimizeWorkload";
 import {
   handleCreateReportPost,
@@ -40,7 +40,13 @@ function makePost(body: unknown, ip = "198.51.100.33") {
 }
 
 beforeEach(() => {
+  vi.useFakeTimers();
+  vi.setSystemTime(new Date("2026-12-13T12:00:00Z"));
   resetDevMemoryRateLimits();
+});
+
+afterEach(() => {
+  vi.useRealTimers();
 });
 
 describe("POST /api/reports handler", () => {

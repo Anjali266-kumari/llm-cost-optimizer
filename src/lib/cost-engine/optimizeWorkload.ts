@@ -1,7 +1,12 @@
 import type { Workload } from "../../types/workload";
 import type { ModelPricing } from "../../types/pricing";
 import type { ModelTiers } from "../../types/model";
-import { pricing } from "../../data/pricing";
+import {
+  getOutdatedPricingWarning,
+  getUnavailablePricingReason,
+  getUtcTodayIso,
+  pricing,
+} from "../../data/pricing";
 import { modelTiers } from "../../data/modelTiers";
 import { METERLINE_DISCOUNT_RATE } from "../../config/optimization";
 import { baseCost } from "./baseCost";
@@ -80,23 +85,42 @@ export function optimizeWorkload(
   w: Workload,
   prices: ModelPricing[] = pricing,
   tiers: ModelTiers[] = modelTiers,
-  discount: number = METERLINE_DISCOUNT_RATE
+  discount: number = METERLINE_DISCOUNT_RATE,
+  referenceDateIso: string = getUtcTodayIso()
 ): WorkloadOptimizationResult {
   const original = prices.find(
     (p) => p.provider === w.provider && p.modelId === w.model
   );
 
   if (!original) {
+    const detail = getUnavailablePricingReason(w.provider, w.model);
     return {
       ok: false,
       workloadId: w.id,
-      warning: `Pricing unavailable for ${w.provider} / ${w.model}; no estimate calculated.`,
+      warning: detail
+        ? `Pricing unavailable for ${w.provider} / ${w.model}; no estimate calculated. ${detail}`
+        : `Pricing unavailable for ${w.provider} / ${w.model}; no estimate calculated.`,
+    };
+  }
+
+  const staleWarning = getOutdatedPricingWarning(original, referenceDateIso);
+  if (staleWarning) {
+    return {
+      ok: false,
+      workloadId: w.id,
+      warning: `Pricing unavailable for ${w.provider} / ${w.model}; no estimate calculated. ${staleWarning}`,
     };
   }
 
   const effectiveDiscount = Math.min(1, Math.max(0, discount));
   const current = baseCost(w, original);
-  const options = modelRecommendations(w, prices, tiers, current.monthlyCost);
+  const options = modelRecommendations(
+    w,
+    prices,
+    tiers,
+    current.monthlyCost,
+    referenceDateIso
+  );
   const chosen = options.find((o) => o.monthlyCost < current.monthlyCost);
   const selected = chosen
     ? prices.find(
@@ -107,7 +131,7 @@ export function optimizeWorkload(
   const switched = baseCost(w, selected);
   const cache = caching(w, selected);
   const batch = batching(w, selected);
-  const route = routing(w, selected, prices, tiers);
+  const route = routing(w, selected, prices, tiers, referenceDateIso);
   const finalCost = Math.max(
     0,
     route.costAfterRouting * (1 - effectiveDiscount)
@@ -123,11 +147,12 @@ export function optimizeWorkload(
 
   const monthlySavings = current.monthlyCost - finalCost;
 
-  const currentTier = tiers.find(
+  const currentTierEntry = tiers.find(
     (t) =>
       (t.provider ? t.provider === original.provider : true) &&
       t.modelId === original.modelId
-  )?.tiers[w.taskType];
+  );
+  const currentTier = currentTierEntry?.tiers[w.taskType];
 
   const warnings: string[] = [];
   if (!cache.supported) {
@@ -143,7 +168,11 @@ export function optimizeWorkload(
         : "No cheaper eligible model is available in the verified registry."
     );
   }
-  if (currentTier && !meetsQuality(currentTier, w.qualityRequirement)) {
+  if (!currentTier) {
+    warnings.push(
+      `Quality tier unavailable for ${original.provider} / ${original.modelId} (${w.taskType}); baseline costs use verified pricing, while model recommendations cannot verify tier parity without guessing.`
+    );
+  } else if (!meetsQuality(currentTier, w.qualityRequirement)) {
     warnings.push(
       `Current model (${original.modelId}) is rated '${currentTier}' for this task, below your '${w.qualityRequirement}' requirement.`
     );
@@ -153,6 +182,9 @@ export function optimizeWorkload(
   }
   if (selected.modelId !== original.modelId && selected.conditions) {
     warnings.push(`Recommended model pricing conditions: ${selected.conditions}`);
+  }
+  if (currentTierEntry?.evidenceNote) {
+    warnings.push(`Quality placement note (${original.modelId}): ${currentTierEntry.evidenceNote}`);
   }
   warnings.push(
     "Quality tiers are provisional product judgments, not benchmark-verified recommendations."
@@ -234,10 +266,11 @@ export function optimizeAllWorkloads(
   workloads: Workload[],
   prices: ModelPricing[] = pricing,
   tiers: ModelTiers[] = modelTiers,
-  discount: number = METERLINE_DISCOUNT_RATE
+  discount: number = METERLINE_DISCOUNT_RATE,
+  referenceDateIso: string = getUtcTodayIso()
 ): PortfolioOptimizationResult {
   const workloadsResult = workloads.map((w) =>
-    optimizeWorkload(w, prices, tiers, discount)
+    optimizeWorkload(w, prices, tiers, discount, referenceDateIso)
   );
   const priced = workloadsResult.filter(
     (r): r is WorkloadOptimizationSuccess => r.ok

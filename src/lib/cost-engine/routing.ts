@@ -1,6 +1,7 @@
 import type { Workload } from "../../types/workload";
 import type { ModelPricing } from "../../types/pricing";
 import type { ModelTiers } from "../../types/model";
+import { getUtcTodayIso } from "../../data/pricing";
 import {
   routingAssumptions,
   unsupportedRoutingReasons,
@@ -26,12 +27,19 @@ export function routing(
   w: Workload,
   current: ModelPricing,
   prices: ModelPricing[],
-  tiers: ModelTiers[]
+  tiers: ModelTiers[],
+  referenceDateIso: string = getUtcTodayIso()
 ): RoutingResult {
   const before = batching(w, current).costAfterBatch;
   const assumptionConfig = routingAssumptions[w.taskType];
 
-  const eligibleAfterBatch = modelRecommendations(w, prices, tiers, before)
+  const eligibleAfterBatch = modelRecommendations(
+    w,
+    prices,
+    tiers,
+    before,
+    referenceDateIso
+  )
     .map((candidate) =>
       prices.find(
         (p) => p.provider === candidate.provider && p.modelId === candidate.modelId

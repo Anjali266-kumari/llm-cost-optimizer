@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { baseCost } from "../../src/lib/cost-engine/baseCost";
 import { caching } from "../../src/lib/cost-engine/caching";
 import { batching } from "../../src/lib/cost-engine/batching";
@@ -12,7 +12,17 @@ import type { Workload } from "../../src/types/workload";
 import type { ModelPricing } from "../../src/types/pricing";
 import type { ModelTiers } from "../../src/types/model";
 
+import { getUtcTodayIso, isPricingCurrent } from "../../src/data/pricing";
+
 // Synthetic test fixture prices — not researched provider rates.
+beforeEach(() => {
+  vi.useFakeTimers();
+  vi.setSystemTime(new Date("2026-12-13T12:00:00Z"));
+});
+
+afterEach(() => {
+  vi.useRealTimers();
+});
 const w: Workload = {
   id: "1",
   provider: "a",
@@ -35,7 +45,7 @@ const large: ModelPricing = {
   batchInputPerMillion: 5,
   batchOutputPerMillion: 10,
   sourceUrl: "test",
-  checkedAt: "2026-01-01",
+  checkedAt: "2026-12-13",
 };
 
 const medium: ModelPricing = {
@@ -281,7 +291,7 @@ describe("cost engine", () => {
       batchInputPerMillion: 2.6,
       batchOutputPerMillion: 5,
       sourceUrl: "test",
-      checkedAt: "2026-01-01",
+      checkedAt: "2026-12-13",
     };
     const allTiers = [...tiers, makeTier("cache-specialist", "strong")];
 
@@ -396,5 +406,135 @@ describe("cost engine", () => {
     if (!r.ok) throw new Error("Expected priced result");
     expect(r.savings.monthly).toBe(0);
     expect(r.warnings.length).toBeGreaterThan(1);
+  });
+
+  it("excludes expired and outdated pricing from baseline, recommendations, and routing, and warns on missing quality tiers", () => {
+    const missingTierResult = optimizeWorkload(
+      { ...w, model: "large" },
+      [large],
+      [],
+      0,
+      "2026-12-13"
+    );
+    expect(missingTierResult.ok).toBe(true);
+    if (missingTierResult.ok) {
+      expect(
+        missingTierResult.warnings.some((msg) =>
+          msg.includes("Quality tier unavailable for a / large")
+        )
+      ).toBe(true);
+    }
+
+    // Outdated baseline pricing (>90 days) returns unavailable rather than calculating a misleading baseline
+    const oldBaseline = optimizeWorkload(
+      { ...w, model: "large" },
+      [{ ...large, checkedAt: "2026-01-01" }],
+      tiers,
+      0,
+      "2026-12-13"
+    );
+    expect(oldBaseline.ok).toBe(false);
+    if (!oldBaseline.ok) {
+      expect(oldBaseline.warning).toContain("Pricing unavailable");
+      expect(oldBaseline.warning).toContain("outdated");
+    }
+
+    // Expired promotional baseline pricing returns unavailable rather than calculating stale rates
+    const expiredBaseline = optimizeWorkload(
+      { ...w, model: "large" },
+      [{ ...large, validThrough: "2026-12-31" }],
+      tiers,
+      0,
+      "2027-01-02"
+    );
+    expect(expiredBaseline.ok).toBe(false);
+    if (!expiredBaseline.ok) {
+      expect(expiredBaseline.warning).toContain("Pricing unavailable");
+      expect(expiredBaseline.warning).toContain("expired after 2026-12-31");
+    }
+
+    // Expired or outdated alternative models must NEVER appear in recommendations or routing
+    const currentBase = { ...large, checkedAt: "2026-12-13" };
+    const expiredCheap = {
+      ...cheap,
+      checkedAt: "2026-12-13",
+      validThrough: "2026-12-31",
+    };
+    const staleMedium = {
+      ...medium,
+      checkedAt: "2026-01-01",
+    };
+
+    const recsOnExpiredDate = modelRecommendations(
+      w,
+      [currentBase, expiredCheap, staleMedium],
+      tiers,
+      3000,
+      "2027-01-02"
+    );
+    expect(recsOnExpiredDate.map((o) => o.modelId)).toEqual(["large"]);
+
+    const routeResult = routing(
+      w,
+      currentBase,
+      [currentBase, expiredCheap, staleMedium],
+      tiers,
+      "2027-01-02"
+    );
+    expect(routeResult.applicable).toBe(false);
+    expect(routeResult.easyModelId).toBeUndefined();
+
+    const optWithStaleAlternatives = optimizeWorkload(
+      w,
+      [currentBase, expiredCheap, staleMedium],
+      tiers,
+      0,
+      "2027-01-02"
+    );
+    expect(optWithStaleAlternatives.ok).toBe(true);
+    if (optWithStaleAlternatives.ok) {
+      expect(optWithStaleAlternatives.recommendedModelId).toBe("large");
+      expect(optWithStaleAlternatives.topModelOptions.map((o) => o.modelId)).toEqual([
+        "large",
+      ]);
+    }
+
+    // Production Groq legacy model stays preserved for saved workloads with Contact Sales warning
+    const legacyGroq = optimizeWorkload({
+      ...w,
+      provider: "groq",
+      model: "llama-3.3-70b-versatile",
+    });
+    expect(legacyGroq.ok).toBe(false);
+    if (!legacyGroq.ok) {
+      expect(legacyGroq.warning).toContain("Pricing unavailable");
+      expect(legacyGroq.warning).toContain("Contact Sales");
+    }
+
+    // UTC boundary tests: validThrough is inclusive through 23:59:59 UTC and expires at 00:00:00 UTC
+    const promoEntry: ModelPricing = {
+      ...large,
+      checkedAt: "2026-12-13",
+      validThrough: "2026-12-31",
+    };
+    expect(
+      isPricingCurrent(promoEntry, getUtcTodayIso(new Date("2026-12-31T23:59:59Z")))
+    ).toBe(true);
+    expect(
+      isPricingCurrent(promoEntry, getUtcTodayIso(new Date("2027-01-01T00:00:00Z")))
+    ).toBe(false);
+
+    // 90-day boundary in UTC: 2026-12-13 -> 2027-03-13 is day 90 (valid); 2027-03-14 is day 91 (outdated)
+    expect(
+      isPricingCurrent(large, getUtcTodayIso(new Date("2027-03-13T23:59:59Z")))
+    ).toBe(true);
+    expect(
+      isPricingCurrent(large, getUtcTodayIso(new Date("2027-03-14T00:00:00Z")))
+    ).toBe(false);
+
+    // Malformed checkedAt or validThrough fails closed cleanly
+    expect(
+      isPricingCurrent({ ...large, checkedAt: "2026-02-30" }, "2026-12-13")
+    ).toBe(false);
   });
 });

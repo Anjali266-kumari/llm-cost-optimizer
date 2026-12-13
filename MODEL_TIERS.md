@@ -1,23 +1,6 @@
 # Model Tiers
 
-> **Disclaimer:** All tier assignments below are **provisional engineering product judgments** used solely for filtering candidate models in this prototype. They are **not** verified benchmark results or guarantees of task suitability. Always evaluate candidate models on your own representative prompts and acceptance criteria.
-
-## Task-Specific Quality Tiers (`src/data/modelTiers.ts`)
-
-| Provider | Model ID | Chat | Classification / Extraction | Summarization | Code Generation | RAG / Q&A | Agentic / Multi-step |
-|---|---|---|---|---|---|---|---|
-| OpenAI | `GPT-4o` | `strong` | `strong` | `strong` | `strong` | `strong` | `strong` |
-| OpenAI | `GPT-4o mini` | `economy` | `strong` | `economy` | `economy` | `economy` | `economy` |
-| Anthropic | `claude-opus-5-5` | `frontier` | `frontier` | `frontier` | `frontier` | `frontier` | `frontier` |
-| Anthropic | `claude-sonnet-5-5` | `strong` | `strong` | `strong` | `strong` | `strong` | `strong` |
-| Anthropic | `claude-haiku-5-5` | `economy` | `strong` | `economy` | `economy` | `economy` | `economy` |
-| Google Gemini | `gemini-3.1-pro-preview` | `frontier` | `frontier` | `frontier` | `frontier` | `frontier` | `frontier` |
-| Google Gemini | `gemini-3.8-flash` | `strong` | `strong` | `strong` | `economy` | `strong` | `economy` |
-| Mistral | `mistral-large-latest` | `strong` | `strong` | `strong` | `strong` | `strong` | `strong` |
-| Mistral | `mistral-small-latest` | `economy` | `strong` | `economy` | `economy` | `economy` | `economy` |
-| DeepSeek | `deepseek-v4-pro` | `strong` | `strong` | `strong` | `strong` | `strong` | `strong` |
-| DeepSeek | `deepseek-flash` | `economy` | `strong` | `economy` | `economy` | `economy` | `economy` |
-| Groq | `llama-3.3-70b-versatile` | `strong` | `strong` | `strong` | `economy` | `economy` | `economy` |
+> **Disclaimer:** Task-specific quality placements in `src/data/modelTiers.ts` separate **verified official model documentation** (directly inspected HTTP `200` specs) from **secondary/pricing-only references** and **provisional engineering judgments**. **Unsupported placements are explicitly marked as engineering judgment, never presented as proven benchmarks.** Always evaluate candidate models on representative workloads before changing production routing.
 
 ## Requirement Mapping
 
@@ -25,20 +8,29 @@
 - **Good enough is fine** (`good_enough`) -> `frontier` or `strong`
 - **Cheapest that works** (`cheapest`) -> `frontier`, `strong`, or `economy`
 
-## Sources & Judgment Notes
+## Task-Specific Quality Tiers & Source Verification (`src/data/modelTiers.ts`)
 
-- Model positioning references:
-  - OpenAI: https://developers.openai.com/api/docs/models/gpt-4o and https://developers.openai.com/api/docs/models/gpt-4o-mini
-  - Anthropic: https://platform.claude.com/docs/en/about-claude/pricing
-  - Google Gemini: https://ai.google.dev/gemini-api/docs/pricing
-  - Mistral: https://docs.mistral.ai
-  - DeepSeek: https://api-docs.deepseek.com/quick_start/pricing
-  - Groq: https://groq.com/pricing
-- Smaller/fast models (`GPT-4o mini`, `claude-haiku-5-5`, `mistral-small-latest`, `deepseek-flash`) are provisionally placed at `strong` for `classification` and `economy` for open-ended reasoning, coding, and agentic orchestration.
-- `gemini-3.8-flash` is provisionally placed at `strong` for chat/classification/summarization/RAG and `economy` for code generation and agentic workflows.
+| Provider | Model ID | Chat | Classification | Summarization | Code Gen | RAG / Q&A | Agentic | Evidence Audit (Directly Verified vs. Judgment) |
+|---|---|---|---|---|---|---|---|---|
+| OpenAI | `gpt-5.4` | `frontier` | `frontier` | `frontier` | `frontier` | `frontier` | `frontier` | **Official Doc Cited (Coding/Agentic) + Judgment:** [gpt-5.4 docs](https://developers.openai.com/api/docs/models/gpt-5.4) (`HTTP 200`) & OpenAI `Introducing GPT-5.4` (`57.7%` SWE-bench Pro, native Computer-Use & Tool Search) back `code_generation`/`agentic`; `chat`/`classification`/`summarization`/`rag_qa` are flagship positioning + engineering judgment (unsupported by task-level eval links). |
+| OpenAI | `GPT-4o` | `strong` | `strong` | `strong` | `strong` | `strong` | `strong` | **Official Doc Positioned + Judgment:** [gpt-4o docs](https://developers.openai.com/api/docs/models/gpt-4o) (`HTTP 200`) confirm prior-generation general capability vs. `gpt-5.4`; assigning `strong` across all 6 tasks is engineering judgment (external leaderboard pages were not directly verified in this audit). |
+| OpenAI | `GPT-4o mini` | `economy` | `strong` | `economy` | `economy` | `economy` | `economy` | **Official Doc Positioned + Judgment:** [gpt-4o-mini docs](https://developers.openai.com/api/docs/models/gpt-4o-mini) (`HTTP 200`) confirm compact low-cost structured-output / classification positioning; setting `classification=strong` and `economy` elsewhere is engineering judgment. |
+| Anthropic | `claude-opus-5-5` | `frontier` | `frontier` | `frontier` | `frontier` | `frontier` | `frontier` | **Pricing-Page Positioned + Engineering Judgment:** [Anthropic pricing](https://platform.claude.com/docs/en/about-claude/pricing) supports flagship long-running agentic positioning only (`89.9%` SWE-bench Pro / `66.4%` Terminal-Bench 4.0 came from secondary/search summaries whose direct benchmark URLs could not be loaded here); per-task tiering across all 6 tasks is engineering judgment. |
+| Anthropic | `claude-sonnet-5-5` | `strong` | `strong` | `strong` | `strong` | `strong` | `strong` | **Pricing-Page Positioned + Engineering Judgment:** [Anthropic pricing](https://platform.claude.com/docs/en/about-claude/pricing) documents mid-tier balance positioning (`70.6%` Terminal-Bench 4.0 appeared only in search summary); per-task `strong` ratings are engineering judgment. |
+| Anthropic | `claude-haiku-5-5` | `economy` | `strong` | `economy` | `economy` | `economy` | `economy` | **Unsupported by Task Benchmarks (Judgment):** [Anthropic pricing](https://platform.claude.com/docs/en/about-claude/pricing) positions Haiku for high-volume extraction/routing; task-level split is engineering judgment. |
+| Google Gemini | `gemini-3.1-pro-preview` | `frontier` | `frontier` | `frontier` | `frontier` | `frontier` | `frontier` | **Unsupported by Direct Benchmark URL (Judgment):** [Gemini pricing](https://ai.google.dev/gemini-api/docs/pricing) documents pricing & context limits only (not accuracy scores); secondary `~80.6%` SWE-bench/SciCode summaries were not directly loaded; all 6 task tiers are engineering judgment. |
+| Google Gemini | `gemini-3.8-flash` | `strong` | `strong` | `strong` | `economy` | `strong` | `economy` | **Unsupported by Direct Benchmark URL (Judgment):** [Gemini pricing](https://ai.google.dev/gemini-api/docs/pricing) documents pricing/context only; splitting `code_generation`/`agentic` at `economy` vs. `strong` elsewhere is conservative engineering judgment. |
+| Google Gemini | `gemini-3.5-flash-lite` | `economy` | `strong` | `economy` | `economy` | `economy` | `economy` | **Unsupported by Task Benchmarks (Pure Judgment):** [Gemini pricing](https://ai.google.dev/gemini-api/docs/pricing) covers pricing only; task tiers are provisional engineering judgment. |
+| Mistral | `mistral-large-latest` | `strong` | `strong` | `strong` | `strong` | `strong` | `strong` | **Unsupported by Direct Benchmark URL (Judgment):** [Mistral pricing](https://docs.mistral.ai/en/inference/pricing) documents rates only; secondary `~48%` Coding Agent Index summary could not be loaded directly; uniform `strong` is engineering judgment. |
+| Mistral | `mistral-small-latest` | `economy` | `strong` | `economy` | `economy` | `economy` | `economy` | **Unsupported by Task Benchmarks (Pure Judgment):** [Mistral pricing](https://docs.mistral.ai/en/inference/pricing) covers pricing only; task tiers are provisional engineering judgment. |
+| DeepSeek | `deepseek-v4-pro` | `strong` | `strong` | `strong` | `strong` | `strong` | `strong` | **Unsupported by Direct Benchmark URL (Judgment):** [DeepSeek pricing](https://api-docs.deepseek.com/quick_start/pricing) documents rates/peak hours only; secondary `80.6%` SWE-bench / `93.5%` LiveCodeBench summaries were not directly verified; conservative `strong` placement is engineering judgment. |
+| DeepSeek | `deepseek-flash` | `economy` | `strong` | `economy` | `economy` | `economy` | `economy` | **Unsupported by Task Benchmarks (Pure Judgment):** [DeepSeek pricing](https://api-docs.deepseek.com/quick_start/pricing) covers pricing only; task splits are engineering judgment. |
+| Groq | `openai/gpt-oss-120b` | `strong` | `strong` | `strong` | `economy` | `strong` | `economy` | **Unsupported by Task Benchmarks (Pure Judgment):** [Groq pricing](https://groq.com/pricing) & [models docs](https://console.groq.com/docs/models) document speed/context/rates only; task placements are engineering judgment. |
+| Groq | `openai/gpt-oss-20b` | `economy` | `strong` | `economy` | `economy` | `economy` | `economy` | **Unsupported by Task Benchmarks (Pure Judgment):** [Groq pricing](https://groq.com/pricing) documents rates/specs only; task placements are engineering judgment. |
+| Groq | `llama-3.3-70b-versatile` | `strong` | `strong` | `strong` | `economy` | `economy` | `economy` | **Legacy Compatibility Only (Judgment):** Retained in `modelTiers.ts` for compatibility; Groq pricing moved to Enterprise / Contact Sales ([Groq models](https://console.groq.com/docs/models)). |
+| Groq | `llama-3.1-8b-instant` | *Missing* | *Missing* | *Missing* | *Missing* | *Missing* | *Missing* | **Unrated & Unpriced:** Omitted from `modelTiers.ts` and `pricing.ts`; engine warns explicitly and excludes from totals. |
 
-## TODOs
+## Outdated, Expired & Missing Data Enforcement
 
-- Replace provisional placements with task-specific independent benchmark evaluations (and domain-specific evals).
-- Verify and add tiers for `llama-3.1-8b-instant` once official pricing is confirmed.
-- Evaluate whether newer flagship models (e.g., OpenAI GPT-5 series) should be verified and added to both `pricing.ts` and `modelTiers.ts`.
+- **Never used in baseline or recommendations when expired/outdated:** `isPricingCurrent()` (`src/data/pricing.ts`) rejects any record whose `validThrough` date has passed (such as `gemini-3.8-flash` after `2026-12-31`) OR whose `checkedAt` date is older than `90` days. Both `modelRecommendations()` and `routing()` exclude non-current records automatically, and `optimizeWorkload()` returns `{ ok: false }` with an unavailable/expired pricing warning instead of computing baseline spend from stale numbers.
+- **Missing quality tiers:** If a priced model lacks a `modelTiers` entry for the selected task, `optimizeWorkload()` warns explicitly rather than guessing tier parity.

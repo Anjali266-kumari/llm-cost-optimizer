@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { optimizeAllWorkloads } from "../../src/lib/cost-engine/optimizeWorkload";
 import {
   getCallRequestServiceStatus,
@@ -73,7 +73,13 @@ function makePost(body: unknown, ip = "198.51.100.77") {
 }
 
 beforeEach(() => {
+  vi.useFakeTimers();
+  vi.setSystemTime(new Date("2026-12-13T12:00:00Z"));
   resetDevMemoryRateLimits();
+});
+
+afterEach(() => {
+  vi.useRealTimers();
 });
 
 describe("call-request schema validation", () => {

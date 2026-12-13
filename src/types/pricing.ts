@@ -8,5 +8,7 @@ export interface ModelPricing {
   batchOutputPerMillion?: number;
   sourceUrl: string;
   checkedAt: string;
+  /** Optional last date (YYYY-MM-DD) for introductory or promotional rates. */
+  validThrough?: string;
   conditions?: string;
 }

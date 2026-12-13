@@ -11,6 +11,7 @@ const config: ProviderSeed[] = [
     id: "openai",
     name: "OpenAI",
     models: [
+      { id: "gpt-5.4", name: "GPT-5.4 (gpt-5.4)" },
       { id: "GPT-4o", name: "GPT-4o" },
       { id: "GPT-4o mini", name: "GPT-4o mini" },
     ],
@@ -28,8 +29,15 @@ const config: ProviderSeed[] = [
     id: "google",
     name: "Google Gemini",
     models: [
-      { id: "gemini-3.1-pro-preview", name: "Gemini 3.1 Pro Preview (gemini-3.1-pro-preview)" },
+      {
+        id: "gemini-3.1-pro-preview",
+        name: "Gemini 3.1 Pro Preview (gemini-3.1-pro-preview)",
+      },
       { id: "gemini-3.8-flash", name: "Gemini 3.8 Flash (gemini-3.8-flash)" },
+      {
+        id: "gemini-3.5-flash-lite",
+        name: "Gemini 3.5 Flash-Lite (gemini-3.5-flash-lite)",
+      },
     ],
   },
   {
@@ -52,8 +60,22 @@ const config: ProviderSeed[] = [
     id: "groq",
     name: "Groq",
     models: [
-      { id: "llama-3.3-70b-versatile", name: "Llama 3.3 70B Versatile (llama-3.3-70b-versatile)" },
-      { id: "llama-3.1-8b-instant", name: "Llama 3.1 8B Instant (llama-3.1-8b-instant)" },
+      {
+        id: "openai/gpt-oss-120b",
+        name: "GPT-OSS 120B (openai/gpt-oss-120b)",
+      },
+      {
+        id: "openai/gpt-oss-20b",
+        name: "GPT-OSS 20B (openai/gpt-oss-20b)",
+      },
+      {
+        id: "llama-3.3-70b-versatile",
+        name: "Llama 3.3 70B Versatile — Enterprise / Contact Sales (llama-3.3-70b-versatile)",
+      },
+      {
+        id: "llama-3.1-8b-instant",
+        name: "Llama 3.1 8B Instant — Enterprise / Contact Sales (llama-3.1-8b-instant)",
+      },
     ],
   },
 ];

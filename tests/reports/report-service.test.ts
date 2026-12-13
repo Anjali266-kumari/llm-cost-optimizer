@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { optimizeAllWorkloads } from "../../src/lib/cost-engine/optimizeWorkload";
 import {
   getAppBaseUrl,
@@ -46,6 +46,15 @@ function makeRequest(
     ...overrides,
   };
 }
+
+beforeEach(() => {
+  vi.useFakeTimers();
+  vi.setSystemTime(new Date("2026-12-13T12:00:00Z"));
+});
+
+afterEach(() => {
+  vi.useRealTimers();
+});
 
 describe("reportService persistence, Resend delivery, and public loader", () => {
   it("fails gracefully with 503 when Supabase storage is unconfigured", async () => {
@@ -375,6 +384,47 @@ describe("reportService persistence, Resend delivery, and public loader", () => 
       else process.env.VERCEL_PROJECT_PRODUCTION_URL = prevProd;
       if (prevVercelUrl === undefined) delete process.env.VERCEL_URL;
       else process.env.VERCEL_URL = prevVercelUrl;
+    }
+  });
+
+  it("displays previously saved report snapshots even after current pricing expires", async () => {
+    const originalSnapshot = optimizeAllWorkloads(sampleWorkloads);
+    expect(originalSnapshot.complete).toBe(true);
+    expect(originalSnapshot.totalCurrentMonthlyCost).toBeGreaterThan(0);
+
+    // Advance clock far past expiration and >90-day pricing threshold
+    vi.setSystemTime(new Date("2028-06-01T00:00:00Z"));
+
+    const liveExpired = optimizeAllWorkloads(sampleWorkloads);
+    expect(liveExpired.complete).toBe(false);
+    expect(liveExpired.pricedCount).toBe(0);
+    expect(liveExpired.warnings[0]).toContain("Pricing unavailable");
+
+    const loaded = await loadPublicReportById("savedSnap1234567890", {
+      config: supabaseTestConfig,
+      fetchFn: async () =>
+        new Response(
+          JSON.stringify([
+            {
+              id: "savedSnap1234567890",
+              created_at: "2026-12-13T10:00:00Z",
+              schema_version: 1,
+              pricing_checked_at: "2026-12-13",
+              workloads: sampleWorkloads,
+              results: originalSnapshot,
+            },
+          ]),
+          { status: 200, headers: { "Content-Type": "application/json" } }
+        ),
+    });
+
+    expect(loaded.status).toBe("found");
+    if (loaded.status === "found") {
+      expect(loaded.report.pricingCheckedAt).toBe("2026-12-13");
+      expect(loaded.report.results.totalCurrentMonthlyCost).toBe(
+        originalSnapshot.totalCurrentMonthlyCost
+      );
+      expect(loaded.report.results.complete).toBe(true);
     }
   });
 });

@@ -19,10 +19,15 @@ describe("provider and model alias matcher", () => {
     expect(sonnet.provider).toBe("anthropic");
     expect(sonnet.model).toBe("claude-sonnet-5-5");
 
-    const llama70 = matchProviderAndModel("Groq", "Llama 3.3 70B");
-    expect(llama70.status).toBe("exact");
-    expect(llama70.provider).toBe("groq");
-    expect(llama70.model).toBe("llama-3.3-70b-versatile");
+    const gptOss = matchProviderAndModel("Groq", "gpt-oss-120b");
+    expect(gptOss.status).toBe("exact");
+    expect(gptOss.provider).toBe("groq");
+    expect(gptOss.model).toBe("openai/gpt-oss-120b");
+
+    const gpt54 = matchProviderAndModel("OpenAI", "GPT-5.4");
+    expect(gpt54.status).toBe("exact");
+    expect(gpt54.provider).toBe("openai");
+    expect(gpt54.model).toBe("gpt-5.4");
   });
 
   it("flags ambiguous model family names instead of guessing a version", () => {
@@ -43,12 +48,18 @@ describe("provider and model alias matcher", () => {
     );
   });
 
-  it("keeps unpriced catalog models visible with an unpriced warning", () => {
+  it("keeps unpriced and enterprise Contact Sales catalog models visible with an unpriced warning", () => {
     const unpriced = matchProviderAndModel("Groq", "llama-3.1-8b-instant");
     expect(unpriced.status).toBe("unpriced");
     expect(unpriced.provider).toBe("groq");
     expect(unpriced.model).toBe("llama-3.1-8b-instant");
     expect(unpriced.warning).toContain("verified pricing is unavailable");
+
+    const llama70 = matchProviderAndModel("Groq", "Llama 3.3 70B");
+    expect(llama70.status).toBe("unpriced");
+    expect(llama70.provider).toBe("groq");
+    expect(llama70.model).toBe("llama-3.3-70b-versatile");
+    expect(llama70.warning).toContain("verified pricing is unavailable");
   });
 
   it("never silently substitutes an unsupported model", () => {

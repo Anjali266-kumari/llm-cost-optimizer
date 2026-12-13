@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { optimizeAllWorkloads } from "../../src/lib/cost-engine/optimizeWorkload";
 import {
   buildOpenGraphImageSummary,
@@ -34,6 +34,15 @@ const unpricedWorkload: Workload = {
   repeatedPrefixPercentage: 0,
   batchEligiblePercentage: 0,
 };
+
+beforeEach(() => {
+  vi.useFakeTimers();
+  vi.setSystemTime(new Date("2026-12-13T12:00:00Z"));
+});
+
+afterEach(() => {
+  vi.useRealTimers();
+});
 
 describe("public report metadata & Open Graph summary helpers", () => {
   it("shows Potential annual savings from validated snapshot when coverage is complete", () => {

@@ -2,11 +2,25 @@ import type { ModelPricing } from "../types/pricing";
 
 /**
  * Centralized text-token list pricing registry in USD per 1M tokens.
- * Only models with verified official pricing are included; models omitted
- * here (such as llama-3.1-8b-instant or legacy model labels) trigger an
+ * Only models with verified official list pricing are included; models moved to
+ * Enterprise/Contact Sales (such as llama-3.3-70b-versatile and
+ * llama-3.1-8b-instant on Groq) or lacking official pricing trigger an
  * unavailable-pricing warning instead of fabricated estimates.
  */
 export const pricing: ModelPricing[] = [
+  {
+    provider: "openai",
+    modelId: "gpt-5.4",
+    inputPerMillion: 2.5,
+    outputPerMillion: 15,
+    cachedInputPerMillion: 0.25,
+    batchInputPerMillion: 1.25,
+    batchOutputPerMillion: 7.5,
+    sourceUrl: "https://developers.openai.com/api/docs/models/gpt-5.4",
+    checkedAt: "2026-12-13",
+    conditions:
+      "Standard text-token pricing for prompts <= 272k tokens (> 272k scales 2x input / 1.5x output). Batch uses OpenAI's 50% discount; Priority/Flex tiers and non-text modalities are not modeled.",
+  },
   {
     provider: "openai",
     modelId: "GPT-4o",
@@ -16,7 +30,7 @@ export const pricing: ModelPricing[] = [
     batchInputPerMillion: 1.25,
     batchOutputPerMillion: 5,
     sourceUrl: "https://developers.openai.com/api/docs/models/gpt-4o",
-    checkedAt: "2026-12-11",
+    checkedAt: "2026-12-13",
     conditions:
       "Standard text-token list pricing. Batch uses OpenAI's published 50% discount; regional data zones, non-text modalities, and deprecated snapshot pricing are not modeled.",
   },
@@ -29,7 +43,7 @@ export const pricing: ModelPricing[] = [
     batchInputPerMillion: 0.075,
     batchOutputPerMillion: 0.3,
     sourceUrl: "https://developers.openai.com/api/docs/models/gpt-4o-mini",
-    checkedAt: "2026-12-11",
+    checkedAt: "2026-12-13",
     conditions:
       "Standard text-token list pricing. Batch uses OpenAI's published 50% discount; non-text modalities and regional data zones are not modeled.",
   },
@@ -42,9 +56,9 @@ export const pricing: ModelPricing[] = [
     batchInputPerMillion: 2,
     batchOutputPerMillion: 10,
     sourceUrl: "https://platform.claude.com/docs/en/about-claude/pricing",
-    checkedAt: "2026-12-11",
+    checkedAt: "2026-12-13",
     conditions:
-      "Cache writes incur 1.25x (5-min TTL) or 2.0x (1-hour TTL) base input charges not modeled here. Thinking tokens bill at output rate; Fast Mode premiums are not modeled.",
+      "Cache writes incur 1.25x (5-min TTL) or 2.0x (1-hour TTL) base input charges not modeled here. Thinking tokens bill at output rate; US-only (1.1x) and Fast Mode premiums are not modeled.",
   },
   {
     provider: "anthropic",
@@ -55,9 +69,9 @@ export const pricing: ModelPricing[] = [
     batchInputPerMillion: 1,
     batchOutputPerMillion: 5,
     sourceUrl: "https://platform.claude.com/docs/en/about-claude/pricing",
-    checkedAt: "2026-12-11",
+    checkedAt: "2026-12-13",
     conditions:
-      "Cache writes incur 1.25x (5-min TTL) or 2.0x (1-hour TTL) base input charges not modeled here. Thinking tokens bill at output rate; Fast Mode premiums are not modeled.",
+      "Cache writes incur 1.25x (5-min TTL) or 2.0x (1-hour TTL) base input charges not modeled here. Thinking tokens bill at output rate; US-only (1.1x) and Fast Mode premiums are not modeled.",
   },
   {
     provider: "anthropic",
@@ -68,9 +82,9 @@ export const pricing: ModelPricing[] = [
     batchInputPerMillion: 0.05,
     batchOutputPerMillion: 0.25,
     sourceUrl: "https://platform.claude.com/docs/en/about-claude/pricing",
-    checkedAt: "2026-12-11",
+    checkedAt: "2026-12-13",
     conditions:
-      "Applies to prompts <= 100k tokens; prompts > 100k tokens cost 5x ($0.50 input / $2.50 output / $0.05 cache read). Cache write surcharges are not modeled.",
+      "Applies to prompts <= 100k tokens; prompts > 100k tokens cost 5x ($0.50 input / $2.50 output / $0.05 cache read). Cache write surcharges and US-only (1.1x) multipliers are not modeled.",
   },
   {
     provider: "google",
@@ -81,7 +95,7 @@ export const pricing: ModelPricing[] = [
     batchInputPerMillion: 1,
     batchOutputPerMillion: 6,
     sourceUrl: "https://ai.google.dev/gemini-api/docs/pricing",
-    checkedAt: "2026-12-11",
+    checkedAt: "2026-12-13",
     conditions:
       "Preview model. Rates apply to prompts <= 200k tokens (> 200k costs $4.00 input / $18.00 output / $0.40 cached). Thinking tokens bill as output; explicit cache storage ($4.50/1M/hr) is not modeled.",
   },
@@ -94,9 +108,23 @@ export const pricing: ModelPricing[] = [
     batchInputPerMillion: 0.375,
     batchOutputPerMillion: 1.875,
     sourceUrl: "https://ai.google.dev/gemini-api/docs/pricing",
-    checkedAt: "2026-12-11",
+    checkedAt: "2026-12-13",
+    validThrough: "2026-12-31",
     conditions:
-      "Introductory paid-tier pricing through 2026-12-31 (scheduled to double to $1.50 input / $7.50 output / $0.15 cached on 2027-01-01). Thinking tokens bill as output; explicit cache storage ($0.50/1M/hr) is not modeled.",
+      "Introductory paid-tier pricing through 2026-12-31 (scheduled to double to $1.50 input / $7.50 output / $0.15 cached on 2027-01-01). Thinking tokens bill as output; explicit cache storage ($0.50/1M/hr intro) is not modeled.",
+  },
+  {
+    provider: "google",
+    modelId: "gemini-3.5-flash-lite",
+    inputPerMillion: 0.3,
+    outputPerMillion: 2.5,
+    cachedInputPerMillion: 0.03,
+    batchInputPerMillion: 0.15,
+    batchOutputPerMillion: 1.25,
+    sourceUrl: "https://ai.google.dev/gemini-api/docs/pricing",
+    checkedAt: "2026-12-13",
+    conditions:
+      "Standard Paid Tier rate across text/multimodal inputs. Thinking tokens bill as output; explicit cache storage ($1.00/1M/hr) is not modeled.",
   },
   {
     provider: "mistral",
@@ -106,20 +134,22 @@ export const pricing: ModelPricing[] = [
     cachedInputPerMillion: 0.07,
     batchInputPerMillion: 0.35,
     batchOutputPerMillion: 1.05,
-    sourceUrl: "https://docs.mistral.ai",
-    checkedAt: "2026-12-11",
+    sourceUrl: "https://docs.mistral.ai/en/inference/pricing",
+    checkedAt: "2026-12-13",
     conditions:
-      "Standard inference tier for Mistral Large 4. Regional EU data-processing endpoints add a +10% surcharge not modeled here.",
+      "Standard inference tier for Mistral Large 4. Regional EU data-processing (+10%) and Priority tier (1.75x) surcharges are not modeled here.",
   },
   {
     provider: "mistral",
     modelId: "mistral-small-latest",
     inputPerMillion: 0.15,
     outputPerMillion: 0.6,
-    sourceUrl: "https://docs.mistral.ai",
-    checkedAt: "2026-12-11",
+    batchInputPerMillion: 0.075,
+    batchOutputPerMillion: 0.3,
+    sourceUrl: "https://docs.mistral.ai/en/inference/pricing",
+    checkedAt: "2026-12-13",
     conditions:
-      "Standard inference tier for Mistral Small 4. Prompt caching is not listed for this model; regional endpoints add +10%. Batch eligibility for Small 4 was not separately confirmed.",
+      "Standard inference tier for Mistral Small 4 with Mistral Batch API 50% discount. Prompt caching is not listed for this model; EU regional (+10%) and Priority (1.75x) surcharges are not modeled.",
   },
   {
     provider: "deepseek",
@@ -128,9 +158,9 @@ export const pricing: ModelPricing[] = [
     outputPerMillion: 3.96,
     cachedInputPerMillion: 0.044,
     sourceUrl: "https://api-docs.deepseek.com/quick_start/pricing",
-    checkedAt: "2026-12-11",
+    checkedAt: "2026-12-13",
     conditions:
-      "Uses conservative Peak-hour rates (weekdays 01:00-04:00 & 06:00-10:00 UTC). Off-peak hours are 50% lower ($0.66 input / $1.98 output / $0.022 cache hit).",
+      "Uses conservative Peak-hour rates (weekdays 01:00-04:00 & 06:00-10:00 UTC). Off-peak hours are 50% lower ($0.66 input / $1.98 output / $0.022 cache hit). Batch pricing is unavailable.",
   },
   {
     provider: "deepseek",
@@ -139,23 +169,112 @@ export const pricing: ModelPricing[] = [
     outputPerMillion: 1.2,
     cachedInputPerMillion: 0.006,
     sourceUrl: "https://api-docs.deepseek.com/quick_start/pricing",
-    checkedAt: "2026-12-11",
+    checkedAt: "2026-12-13",
     conditions:
-      "Uses conservative Peak-hour rates (weekdays 01:00-04:00 & 06:00-10:00 UTC). Off-peak hours are 50% lower ($0.15 input / $0.60 output / $0.003 cache hit).",
+      "Uses conservative Peak-hour rates (weekdays 01:00-04:00 & 06:00-10:00 UTC). Off-peak hours are 50% lower ($0.15 input / $0.60 output / $0.003 cache hit). Batch pricing is unavailable.",
   },
   {
     provider: "groq",
-    modelId: "llama-3.3-70b-versatile",
-    inputPerMillion: 0.59,
-    outputPerMillion: 0.79,
-    batchInputPerMillion: 0.295,
-    batchOutputPerMillion: 0.395,
+    modelId: "openai/gpt-oss-120b",
+    inputPerMillion: 0.33,
+    outputPerMillion: 0.71,
+    cachedInputPerMillion: 0.17,
+    batchInputPerMillion: 0.165,
+    batchOutputPerMillion: 0.355,
     sourceUrl: "https://groq.com/pricing",
-    checkedAt: "2026-12-11",
+    checkedAt: "2026-12-13",
     conditions:
-      "Standard on-demand rates with Groq Batch API 50% discount. Prompt caching is not modeled; enterprise or dedicated tiers vary.",
+      "Self-serve Developer rates on Groq. Batch API 50% discount does not stack with prompt caching.",
+  },
+  {
+    provider: "groq",
+    modelId: "openai/gpt-oss-20b",
+    inputPerMillion: 0.17,
+    outputPerMillion: 0.36,
+    cachedInputPerMillion: 0.09,
+    batchInputPerMillion: 0.085,
+    batchOutputPerMillion: 0.18,
+    sourceUrl: "https://groq.com/pricing",
+    checkedAt: "2026-12-13",
+    conditions:
+      "Self-serve Developer rates on Groq. Batch API 50% discount does not stack with prompt caching.",
   },
 ];
+
+const unavailablePricingReasons: Record<string, string> = {
+  "groq:llama-3.3-70b-versatile":
+    "Groq moved llama-3.3-70b-versatile to Enterprise / Contact Sales (deprecated self-serve pricing); switch to openai/gpt-oss-120b or openai/gpt-oss-20b for current Groq self-serve pricing.",
+  "groq:llama-3.1-8b-instant":
+    "Groq moved llama-3.1-8b-instant to Enterprise / Contact Sales (no public self-serve list rate); switch to openai/gpt-oss-20b for current Groq self-serve pricing.",
+};
+
+export function getUnavailablePricingReason(
+  providerId: string,
+  modelId: string
+): string | undefined {
+  return unavailablePricingReasons[`${providerId}:${modelId}`];
+}
+
+export const OUTDATED_PRICING_DAYS = 90;
+
+const ISO_CALENDAR_DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
+
+/**
+ * Returns the current UTC calendar date (YYYY-MM-DD). All validThrough and
+ * checkedAt age comparisons use UTC midnight boundaries so results do not shift
+ * unexpectedly across server/browser timezones.
+ */
+export function getUtcTodayIso(now: Date = new Date()): string {
+  return now.toISOString().slice(0, 10);
+}
+
+function parseUtcDateMidnightMs(isoDate: string): number | null {
+  if (!ISO_CALENDAR_DATE_RE.test(isoDate)) return null;
+  const parsed = new Date(`${isoDate}T00:00:00Z`);
+  const ms = parsed.getTime();
+  if (!Number.isFinite(ms)) return null;
+  if (parsed.toISOString().slice(0, 10) !== isoDate) return null;
+  return ms;
+}
+
+export function getOutdatedPricingWarning(
+  entry: ModelPricing,
+  referenceDateIso: string = getUtcTodayIso()
+): string | null {
+  const refMs = parseUtcDateMidnightMs(referenceDateIso);
+  if (refMs === null) {
+    return `Invalid reference date "${referenceDateIso}" for pricing freshness check.`;
+  }
+
+  const checkedMs = parseUtcDateMidnightMs(entry.checkedAt);
+  if (checkedMs === null) {
+    return `Pricing check date "${entry.checkedAt}" for ${entry.provider} / ${entry.modelId} is invalid and treated as unavailable until corrected.`;
+  }
+
+  if (entry.validThrough) {
+    const validThroughMs = parseUtcDateMidnightMs(entry.validThrough);
+    if (validThroughMs === null) {
+      return `Promotional expiration date "${entry.validThrough}" for ${entry.provider} / ${entry.modelId} is invalid and treated as unavailable until corrected.`;
+    }
+    if (refMs > validThroughMs) {
+      return `Promotional pricing for ${entry.provider} / ${entry.modelId} expired after ${entry.validThrough} (UTC); re-verify current provider pricing before calculating an estimate.`;
+    }
+  }
+
+  const ageDays = Math.floor((refMs - checkedMs) / 86_400_000);
+  if (ageDays > OUTDATED_PRICING_DAYS) {
+    return `Pricing data for ${entry.provider} / ${entry.modelId} was last checked on ${entry.checkedAt} (${ageDays} UTC days ago, exceeding ${OUTDATED_PRICING_DAYS} days) and is treated as outdated until re-verified.`;
+  }
+
+  return null;
+}
+
+export function isPricingCurrent(
+  entry: ModelPricing,
+  referenceDateIso: string = getUtcTodayIso()
+): boolean {
+  return getOutdatedPricingWarning(entry, referenceDateIso) === null;
+}
 
 export function findModelPricing(
   providerId: string,
