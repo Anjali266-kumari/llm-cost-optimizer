@@ -12,7 +12,12 @@ import type { Workload } from "../../src/types/workload";
 import type { ModelPricing } from "../../src/types/pricing";
 import type { ModelTiers } from "../../src/types/model";
 
-import { getUtcTodayIso, isPricingCurrent } from "../../src/data/pricing";
+import {
+  findModelPricing,
+  getUtcTodayIso,
+  isPricingCurrent,
+} from "../../src/data/pricing";
+import { isKnownProviderModel } from "../../src/data/providers";
 
 // Synthetic test fixture prices — not researched provider rates.
 beforeEach(() => {
@@ -536,5 +541,16 @@ describe("cost engine", () => {
     expect(
       isPricingCurrent({ ...large, checkedAt: "2026-02-30" }, "2026-12-13")
     ).toBe(false);
+
+    // Verified Groq 50% prompt-cache rates & preserved Contact-Sales models
+    const groq120 = findModelPricing("groq", "openai/gpt-oss-120b");
+    expect(groq120?.cachedInputPerMillion).toBeCloseTo(0.165);
+    const groq20 = findModelPricing("groq", "openai/gpt-oss-20b");
+    expect(groq20?.cachedInputPerMillion).toBeCloseTo(0.085);
+    expect(findModelPricing("groq", "llama-3.3-70b-versatile")).toBeUndefined();
+    expect(isKnownProviderModel("groq", "llama-3.3-70b-versatile")).toBe(true);
+    expect(findModelPricing("mistral", "mistral-large-latest")?.sourceUrl).toBe(
+      "https://docs.mistral.ai/inference/pricing"
+    );
   });
 });

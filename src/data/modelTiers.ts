@@ -165,7 +165,7 @@ export const modelTiers: ModelTiers[] = [
     evidenceStatus: "engineering_judgment",
     evidenceNote:
       "Pricing docs verify Large 4 specs only (secondary summaries note ~48% Artificial Analysis Coding Agent Index, unverified via direct HTTP load); placing all 6 tasks at strong is provisional engineering judgment.",
-    sourceUrls: ["https://docs.mistral.ai/en/inference/pricing"],
+    sourceUrls: ["https://docs.mistral.ai/inference/pricing"],
   },
   {
     provider: "mistral",
@@ -181,7 +181,7 @@ export const modelTiers: ModelTiers[] = [
     evidenceStatus: "engineering_judgment",
     evidenceNote:
       "Unsupported by verified task benchmarks (pricing docs only); classification=strong and economy elsewhere are provisional engineering judgment.",
-    sourceUrls: ["https://docs.mistral.ai/en/inference/pricing"],
+    sourceUrls: ["https://docs.mistral.ai/inference/pricing"],
   },
   {
     provider: "deepseek",
@@ -197,7 +197,7 @@ export const modelTiers: ModelTiers[] = [
     evidenceStatus: "engineering_judgment",
     evidenceNote:
       "Pricing docs verify API rates only (secondary summaries report 80.6% SWE-bench Verified / 93.5% LiveCodeBench, unverified directly); holding strong across all tasks reflects conservative engineering judgment.",
-    sourceUrls: ["https://api-docs.deepseek.com/quick_start/pricing"],
+    sourceUrls: ["https://api-docs.deepseek.com/quick_start/pricing/"],
   },
   {
     provider: "deepseek",
@@ -213,7 +213,7 @@ export const modelTiers: ModelTiers[] = [
     evidenceStatus: "engineering_judgment",
     evidenceNote:
       "Unsupported by verified direct benchmark links in this audit (pricing page covers rates only); task-specific splits are provisional engineering judgment.",
-    sourceUrls: ["https://api-docs.deepseek.com/quick_start/pricing"],
+    sourceUrls: ["https://api-docs.deepseek.com/quick_start/pricing/"],
   },
   {
     provider: "groq",
@@ -229,7 +229,7 @@ export const modelTiers: ModelTiers[] = [
     evidenceStatus: "engineering_judgment",
     evidenceNote:
       "Unsupported by task benchmarks (Groq docs verify 131K context/speed/self-serve pricing only); task placements reflect provisional engineering judgment for 120B open-weight models.",
-    sourceUrls: ["https://groq.com/pricing"],
+    sourceUrls: ["https://console.groq.com/docs/models"],
   },
   {
     provider: "groq",
@@ -245,7 +245,7 @@ export const modelTiers: ModelTiers[] = [
     evidenceStatus: "engineering_judgment",
     evidenceNote:
       "Unsupported by task benchmarks (Groq docs verify specs/pricing only); task placements are provisional engineering judgment for compact 20B open-weight models.",
-    sourceUrls: ["https://groq.com/pricing"],
+    sourceUrls: ["https://console.groq.com/docs/models"],
   },
   {
     provider: "groq",

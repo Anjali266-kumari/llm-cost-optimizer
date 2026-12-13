@@ -25,7 +25,7 @@ Audited `2026-12-13`. All modeled rates are standard synchronous text-token list
 - **GPT-5.4** (`gpt-5.4`): Input `$2.50`, Output `$15.00`, Cached input `$0.25`, Batch input `$1.25`, Batch output `$7.50` (`50%` batch discount; checked `2026-12-13`).
 - **GPT-4o** (`GPT-4o`): Input `$2.50`, Output `$10.00`, Cached input `$1.25`, Batch input `$1.25`, Batch output `$5.00` (`50%` batch discount; checked `2026-12-13`).
 - **GPT-4o mini** (`GPT-4o mini`): Input `$0.15`, Output `$0.60`, Cached input `$0.075`, Batch input `$0.075`, Batch output `$0.30` (`50%` batch discount; checked `2026-12-13`).
-- **Conditions & Caveats:** `gpt-5.4` rates apply to prompts `<= 272k` tokens (`> 272k` scales `2x` input / `1.5x` output). Non-text modalities, Priority/Flex service tiers, regional data zones, and deprecated snapshot pages are not modeled.
+- **Conditions & Caveats:** `gpt-5.4` rates apply to prompts `<= 272k` tokens (`> 272k` scales `2x` input / `1.5x` output across standard, batch, and flex for the full session), and regional data-residency endpoints add `+10%`. Non-text modalities, Priority/Flex tiers, and deprecated snapshot pages are not modeled.
 
 ## Anthropic
 
@@ -46,15 +46,19 @@ Audited `2026-12-13`. All modeled rates are standard synchronous text-token list
 ## Mistral
 
 - **Sources:**
-  - https://docs.mistral.ai/en/inference/pricing
-  - https://docs.mistral.ai/en/inference/batch-processing (checked `2026-12-13`)
+  - https://docs.mistral.ai/inference/pricing
+  - https://docs.mistral.ai/inference/batch-processing
+  - https://docs.mistral.ai/inference/regional-inference
+  - https://docs.mistral.ai/inference/priority-tier
+  - https://docs.mistral.ai/models/mistral-large-4-0
+  - https://docs.mistral.ai/models/mistral-small-4-0-26-03 (checked `2026-12-13` UTC)
 - **Mistral Large 4** (`mistral-large-latest`): Input `$0.70`, Output `$2.10`, Cached input `$0.07`, Batch input `$0.35`, Batch output `$1.05` (`50%` Batch API discount).
-- **Mistral Small 4** (`mistral-small-latest`): Input `$0.15`, Output `$0.60`, Batch input `$0.075`, Batch output `$0.30` (`50%` Batch API discount confirmed in Mistral batch documentation; prompt caching is not listed and remains unavailable).
-- **Conditions & Caveats:** Regional EU data-processing endpoints add `+10%`, and Priority Tier inference adds a `1.75x` multiplier (neither modeled here). No dedicated mid-tier Mistral model (between Small 4 and Large 4) is included.
+- **Mistral Small 4** (`mistral-small-latest`): Input `$0.15`, Output `$0.60`, Batch input `$0.075`, Batch output `$0.30` (`50%` Batch API discount confirmed on `mistral-small-latest`; prompt caching is not listed on Mistral pricing and remains unavailable).
+- **Conditions & Caveats:** Regional EU/US inference endpoints add `+10%` (`1.1x`), and custom Priority Tier accounts require account setup (neither modeled here). No dedicated mid-tier Mistral model (between Small 4 and Large 4) is included.
 
 ## DeepSeek
 
-- **Source:** https://api-docs.deepseek.com/quick_start/pricing (checked `2026-12-13`)
+- **Source:** https://api-docs.deepseek.com/quick_start/pricing/ (checked `2026-12-13` UTC)
 - **DeepSeek V4 Pro** (`deepseek-v4-pro`): Modeled conservatively at Peak rates: Input `$1.32`, Output `$3.96`, Cache hit `$0.044` (Off-peak is `50%` lower: `$0.66` / `$1.98` / `$0.022`).
 - **DeepSeek V4.1 Flash** (`deepseek-flash`): Modeled conservatively at Peak rates: Input `$0.30`, Output `$1.20`, Cache hit `$0.006` (Off-peak is `50%` lower: `$0.15` / `$0.60` / `$0.003`).
 - **Conditions & Caveats:** Peak hours apply weekdays `01:00–04:00` and `06:00–10:00 UTC` (excluding Chinese public holidays). DeepSeek Batch API pricing is not listed and remains unavailable. No dedicated third mid-tier DeepSeek model is catalogued.
@@ -62,13 +66,14 @@ Audited `2026-12-13`. All modeled rates are standard synchronous text-token list
 ## Groq (Hosted Open-Weight)
 
 - **Sources:**
-  - https://groq.com/pricing
-  - https://console.groq.com/docs/models (checked `2026-12-13`)
-- **GPT-OSS 120B** (`openai/gpt-oss-120b`): Input `$0.33`, Output `$0.71`, Cached input `$0.17`, Batch input `$0.165`, Batch output `$0.355` (`50%` Batch API discount).
-- **GPT-OSS 20B** (`openai/gpt-oss-20b`): Input `$0.17`, Output `$0.36`, Cached input `$0.09`, Batch input `$0.085`, Batch output `$0.18` (`50%` Batch API discount).
-- **Llama 3.3 70B Versatile** (`llama-3.3-70b-versatile`): **Pricing unavailable** — official Groq model documentation moved Llama 3.3 70B to Enterprise / Contact Sales (deprecating self-serve developer list rates). Retained in `src/data/providers.ts` to preserve saved user workloads and displays an explicit unavailable/Contact-Sales warning rather than calculating with outdated `$0.59/$0.79` rates.
-- **Llama 3.1 8B Instant** (`llama-3.1-8b-instant`): **Pricing unavailable** — Enterprise / Contact Sales on Groq. Retained in `src/data/providers.ts` with an explicit unavailable-pricing warning.
-- **Conditions & Caveats:** Self-serve Developer rates for `openai/gpt-oss-*` include prompt caching and Batch `50%` discounts, which **do not stack** on Groq Batch API jobs. Third-party aggregator estimates are intentionally excluded.
+  - https://console.groq.com/docs/models
+  - https://console.groq.com/docs/batch
+  - https://console.groq.com/docs/prompt-caching (checked `2026-12-13` UTC)
+- **GPT-OSS 120B** (`openai/gpt-oss-120b`): Input `$0.33`, Output `$0.71`, Cached input `$0.165` (`50%` prompt-caching discount), Batch input `$0.165`, Batch output `$0.355` (`50%` Batch API discount).
+- **GPT-OSS 20B** (`openai/gpt-oss-20b`): Input `$0.17`, Output `$0.36`, Cached input `$0.085` (`50%` prompt-caching discount), Batch input `$0.085`, Batch output `$0.18` (`50%` Batch API discount).
+- **Llama 3.3 70B Versatile** (`llama-3.3-70b-versatile`): **Pricing unavailable** — official Groq model documentation lists Llama 3.3 70B as **Enterprise / Contact Sales**. Retained in `src/data/providers.ts` to preserve saved user workloads and displays an explicit unavailable/Contact-Sales warning rather than calculating with outdated `$0.59/$0.79` rates.
+- **Llama 3.1 8B Instant** (`llama-3.1-8b-instant`): **Pricing unavailable** — **Enterprise / Contact Sales** on Groq. Retained in `src/data/providers.ts` with an explicit unavailable-pricing warning.
+- **Conditions & Caveats:** Groq `console.groq.com/docs/prompt-caching` applies a flat `50%` discount for cached input prefixes (2-hour TTL), and `console.groq.com/docs/batch` applies a `50%` Batch API discount (24-hour to 7-day window); Meterline models them conservatively without stacking. Third-party aggregator estimates are intentionally excluded.
 
 ## How an Operator Updates Pricing After Expiration or > 90 Days
 

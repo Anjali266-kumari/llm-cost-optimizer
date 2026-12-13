@@ -19,7 +19,7 @@ export const pricing: ModelPricing[] = [
     sourceUrl: "https://developers.openai.com/api/docs/models/gpt-5.4",
     checkedAt: "2026-12-13",
     conditions:
-      "Standard text-token pricing for prompts <= 272k tokens (> 272k scales 2x input / 1.5x output). Batch uses OpenAI's 50% discount; Priority/Flex tiers and non-text modalities are not modeled.",
+      "Standard text-token pricing for prompts <= 272k tokens (> 272k scales 2x input / 1.5x output for the full session). Batch uses OpenAI's 50% discount; regional data residency adds +10%; Priority/Flex tiers and non-text modalities are not modeled.",
   },
   {
     provider: "openai",
@@ -134,10 +134,10 @@ export const pricing: ModelPricing[] = [
     cachedInputPerMillion: 0.07,
     batchInputPerMillion: 0.35,
     batchOutputPerMillion: 1.05,
-    sourceUrl: "https://docs.mistral.ai/en/inference/pricing",
+    sourceUrl: "https://docs.mistral.ai/inference/pricing",
     checkedAt: "2026-12-13",
     conditions:
-      "Standard inference tier for Mistral Large 4. Regional EU data-processing (+10%) and Priority tier (1.75x) surcharges are not modeled here.",
+      "Standard inference tier for Mistral Large 4. Regional EU/US endpoints add +10% (1.1x); custom Priority Tier rates are not modeled.",
   },
   {
     provider: "mistral",
@@ -146,10 +146,10 @@ export const pricing: ModelPricing[] = [
     outputPerMillion: 0.6,
     batchInputPerMillion: 0.075,
     batchOutputPerMillion: 0.3,
-    sourceUrl: "https://docs.mistral.ai/en/inference/pricing",
+    sourceUrl: "https://docs.mistral.ai/inference/pricing",
     checkedAt: "2026-12-13",
     conditions:
-      "Standard inference tier for Mistral Small 4 with Mistral Batch API 50% discount. Prompt caching is not listed for this model; EU regional (+10%) and Priority (1.75x) surcharges are not modeled.",
+      "Standard inference tier for Mistral Small 4 with Mistral Batch API 50% discount. Prompt caching is not listed on Mistral pricing; regional EU/US endpoints add +10% (1.1x) and custom Priority Tier rates are not modeled.",
   },
   {
     provider: "deepseek",
@@ -157,10 +157,10 @@ export const pricing: ModelPricing[] = [
     inputPerMillion: 1.32,
     outputPerMillion: 3.96,
     cachedInputPerMillion: 0.044,
-    sourceUrl: "https://api-docs.deepseek.com/quick_start/pricing",
+    sourceUrl: "https://api-docs.deepseek.com/quick_start/pricing/",
     checkedAt: "2026-12-13",
     conditions:
-      "Uses conservative Peak-hour rates (weekdays 01:00-04:00 & 06:00-10:00 UTC). Off-peak hours are 50% lower ($0.66 input / $1.98 output / $0.022 cache hit). Batch pricing is unavailable.",
+      "Uses conservative Peak-hour rates (weekdays 01:00-04:00 & 06:00-10:00 UTC, excluding Chinese public holidays). Off-peak hours are 50% lower ($0.66 input / $1.98 output / $0.022 cache hit). Batch pricing is unavailable.",
   },
   {
     provider: "deepseek",
@@ -168,36 +168,36 @@ export const pricing: ModelPricing[] = [
     inputPerMillion: 0.3,
     outputPerMillion: 1.2,
     cachedInputPerMillion: 0.006,
-    sourceUrl: "https://api-docs.deepseek.com/quick_start/pricing",
+    sourceUrl: "https://api-docs.deepseek.com/quick_start/pricing/",
     checkedAt: "2026-12-13",
     conditions:
-      "Uses conservative Peak-hour rates (weekdays 01:00-04:00 & 06:00-10:00 UTC). Off-peak hours are 50% lower ($0.15 input / $0.60 output / $0.003 cache hit). Batch pricing is unavailable.",
+      "Uses conservative Peak-hour rates (weekdays 01:00-04:00 & 06:00-10:00 UTC, excluding Chinese public holidays). Off-peak hours are 50% lower ($0.15 input / $0.60 output / $0.003 cache hit). Batch pricing is unavailable.",
   },
   {
     provider: "groq",
     modelId: "openai/gpt-oss-120b",
     inputPerMillion: 0.33,
     outputPerMillion: 0.71,
-    cachedInputPerMillion: 0.17,
+    cachedInputPerMillion: 0.165,
     batchInputPerMillion: 0.165,
     batchOutputPerMillion: 0.355,
-    sourceUrl: "https://groq.com/pricing",
+    sourceUrl: "https://console.groq.com/docs/models",
     checkedAt: "2026-12-13",
     conditions:
-      "Self-serve Developer rates on Groq. Batch API 50% discount does not stack with prompt caching.",
+      "Self-serve Groq rates with 50% cached-input discount (prompt caching) and 50% Batch API discount; caching and batch discounts are modeled conservatively without stacking.",
   },
   {
     provider: "groq",
     modelId: "openai/gpt-oss-20b",
     inputPerMillion: 0.17,
     outputPerMillion: 0.36,
-    cachedInputPerMillion: 0.09,
+    cachedInputPerMillion: 0.085,
     batchInputPerMillion: 0.085,
     batchOutputPerMillion: 0.18,
-    sourceUrl: "https://groq.com/pricing",
+    sourceUrl: "https://console.groq.com/docs/models",
     checkedAt: "2026-12-13",
     conditions:
-      "Self-serve Developer rates on Groq. Batch API 50% discount does not stack with prompt caching.",
+      "Self-serve Groq rates with 50% cached-input discount (prompt caching) and 50% Batch API discount; caching and batch discounts are modeled conservatively without stacking.",
   },
 ];
 
