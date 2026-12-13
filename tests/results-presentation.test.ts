@@ -198,6 +198,16 @@ describe("results presentation logic and components", () => {
     expect(html).toContain("Partial results: 1 of 2 workloads priced");
     expect(html).toContain("#workload-card-w-unpriced");
     expect(html).not.toContain("HIGH SAVINGS POTENTIAL");
+    expect(html).not.toContain('id="price-alert-email"');
+
+    const partialLowHtml = renderToStaticMarkup(
+      createElement(OpportunityMessage, {
+        result: partialLow,
+        workloads: [sampleWorkload, unpricedWorkload],
+      })
+    );
+    expect(partialLowHtml).not.toContain('id="price-alert-email"');
+    expect(partialLowHtml).not.toContain("Identified savings are under $50/month");
   });
 
   it("renders an informative empty state instead of $0.00 KPI cards when all workloads are unpriced", () => {
@@ -311,7 +321,7 @@ describe("results presentation logic and components", () => {
     ).toBe("high_savings");
   });
 
-  it("treats zero non-Meterline savings as already efficient and shows non-functional price alert notice", () => {
+  it("treats zero non-Meterline savings as already efficient and renders honest future price-alert signup", () => {
     const efficientResult = makePortfolioResult({
       totalCurrentMonthlyCost: 400,
       totalOptimizedMonthlyCost: 320,
@@ -331,12 +341,25 @@ describe("results presentation logic and components", () => {
     const lowHtml = renderToStaticMarkup(
       createElement(OpportunityMessage, {
         result: efficientResult,
-        workloads: [sampleWorkload],
+        workloads: [{ ...sampleWorkload, provider: "openai", model: "GPT-4o mini" }],
       })
     );
-    expect(lowHtml).toContain("Price alerts coming soon");
-    expect(lowHtml).toContain("email signup is not active yet");
-    expect(lowHtml).not.toContain("<input");
+    expect(lowHtml).toContain("Tell me when prices drop for my stack");
+    expect(lowHtml).toContain("Future price-alert waitlist");
+    expect(lowHtml).toContain("Automated background price monitoring and alert emails are");
+    expect(lowHtml).toContain("not active yet");
+    expect(lowHtml).toContain('id="price-alert-email"');
+    expect(lowHtml).toContain("OpenAI / GPT-4o mini");
+
+    // Read-only public report mode must not expose interactive signup inputs
+    const publicLowHtml = renderToStaticMarkup(
+      createElement(OpportunityMessage, {
+        result: efficientResult,
+        workloads: [{ ...sampleWorkload, provider: "openai", model: "GPT-4o mini" }],
+        allowPriceAlertSignup: false,
+      })
+    );
+    expect(publicLowHtml).not.toContain("<input");
 
     const highHtml = renderToStaticMarkup(
       createElement(OpportunityMessage, {

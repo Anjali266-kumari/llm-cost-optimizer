@@ -1810,6 +1810,102 @@ footer {
   gap: 10px;
 }
 
+.price-alert-box {
+  margin-top: 14px;
+  padding: 16px;
+  background: #ffffff;
+  border: 1px solid #d4e0d8;
+  border-radius: 12px;
+}
+
+.price-alert-head {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  margin-bottom: 8px;
+}
+
+.price-alert-head h4 {
+  margin: 0;
+  font-size: 16px;
+  color: #13221c;
+}
+
+.price-alert-disclosure,
+.price-alert-honesty {
+  margin: 6px 0;
+  font-size: 13px;
+  line-height: 1.5;
+  color: #3d4f46;
+}
+
+.monitored-models-list {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin: 10px 0 14px;
+}
+
+.monitored-models-label {
+  font-size: 12px;
+  font-weight: 600;
+  color: #465a50;
+}
+
+.pill-model {
+  background: #eff6f2;
+  color: #14533c;
+  border: 1px solid #cfe2d6;
+  font-size: 12px;
+  padding: 3px 9px;
+  border-radius: 999px;
+}
+
+.price-alert-form {
+  margin-top: 10px;
+}
+
+.price-alert-input-row {
+  display: flex;
+  gap: 10px;
+  align-items: flex-end;
+  flex-wrap: wrap;
+}
+
+.price-alert-email-field {
+  flex: 1 1 260px;
+  min-width: 0;
+}
+
+.price-alert-submit {
+  height: 40px;
+  white-space: nowrap;
+}
+
+.price-alert-success {
+  margin-top: 10px;
+  padding: 12px 14px;
+  background: #edf7f1;
+  border: 1px solid #bfe2cd;
+  border-radius: 10px;
+}
+
+.price-alert-success p {
+  margin: 4px 0 6px;
+  font-size: 13.5px;
+  color: #24382f;
+}
+
+.price-alert-privacy-foot {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 12px;
+  color: #425a4f;
+}
+
 @media (max-width: 800px) {
   .nav nav {
     display: none;
@@ -1930,8 +2026,18 @@ footer {
   }
   .public-report-banner,
   .save-report-privacy,
-  .report-error-card {
+  .report-error-card,
+  .price-alert-input-row {
     flex-direction: column;
+    align-items: stretch;
+  }
+  .price-alert-email-field {
+    flex: 0 0 auto;
+    width: 100%;
+  }
+  .price-alert-submit {
+    width: 100%;
+    justify-content: center;
   }
   .public-report-title {
     font-size: 26px;

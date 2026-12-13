@@ -205,6 +205,7 @@ export default async function PublicReportPage({
                 <OpportunityMessage
                   result={result}
                   workloads={report.workloads}
+                  allowPriceAlertSignup={false}
                 />
 
                 <SavingsBreakdown

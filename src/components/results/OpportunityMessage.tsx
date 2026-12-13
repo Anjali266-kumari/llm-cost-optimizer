@@ -5,13 +5,18 @@ import {
   classifyPortfolioOpportunity,
   formatCurrency,
 } from "../../lib/results/presentation";
+import PriceAlertSignupForm from "./PriceAlertSignupForm";
 
 export default function OpportunityMessage({
   result,
   workloads,
+  allowPriceAlertSignup = true,
+  isStale = false,
 }: {
   result: PortfolioOptimizationResult;
   workloads: Workload[];
+  allowPriceAlertSignup?: boolean;
+  isStale?: boolean;
 }) {
   const summary = classifyPortfolioOpportunity(result);
 
@@ -120,14 +125,26 @@ export default function OpportunityMessage({
               ? "No cheaper eligible models, caching, batching, or routing reductions improved on your current model baseline. The only modeled reduction shown above comes from the fictional 20% Meterline assignment assumption."
               : `Total estimated monthly savings (${formatCurrency(result.totalMonthlySavings)}/month) are modest under current volumes and assumptions, so switching providers immediately may not justify migration effort.`}
           </p>
-          <div className="price-alerts-soon">
-            <span className="pill pill-neutral">Price alerts coming soon</span>
-            <span>
-              Tell me when prices drop for my stack — automated price-drop
-              notifications are planned for a future stage (email signup is not
-              active yet).
-            </span>
-          </div>
+          {allowPriceAlertSignup ? (
+            <PriceAlertSignupForm
+              workloads={workloads}
+              savingsClassification={
+                summary.isAlreadyEfficient ? "already_efficient" : "under_50"
+              }
+              isStale={isStale}
+            />
+          ) : (
+            <div className="price-alerts-soon">
+              <span className="pill pill-neutral">
+                Future price-alert waitlist
+              </span>
+              <span>
+                Run your own cost analysis on Meterline to join the future
+                price-drop notification list for your stack (automated alerts
+                are not active yet).
+              </span>
+            </div>
+          )}
         </div>
       </section>
     );

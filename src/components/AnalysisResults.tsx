@@ -93,7 +93,11 @@ export default function AnalysisResults({
         <>
           <ResultsOverview result={result} totalWorkloads={workloads.length} />
 
-          <OpportunityMessage result={result} workloads={workloads} />
+          <OpportunityMessage
+            result={result}
+            workloads={workloads}
+            isStale={isStale}
+          />
 
           <SavingsBreakdown
             leverSavings={result.leverSavings}

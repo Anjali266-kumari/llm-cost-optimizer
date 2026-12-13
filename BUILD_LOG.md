@@ -97,3 +97,22 @@ Build plain-English AI workload intake with structured output validation and gra
 
 **Tomorrow:**
 - TODO: fill based on the actual project plan
+
+## Day 6 — 2026-12-13
+
+**Hours worked:** TODO
+
+**Shipped today:**
+- Price-alert waitlist migration (`supabase/migrations/002_price_alert_signups.sql`) with strict RLS, `anon`/`authenticated` revoked, and idempotent `upsert_price_alert_signup` RPC
+- Minimal stack Zod schema (`src/schemas/priceAlert.ts`), price-alert persistence service (`src/lib/priceAlerts/priceAlertService.ts`), `"price_alert"` IP rate-limited handler (`src/lib/priceAlerts/priceAlertHandler.ts`), and `GET`/`POST /api/price-alerts` (`src/app/api/price-alerts/route.ts`)
+- Interactive `PriceAlertSignupForm` inside `OpportunityMessage` for complete `< $50/mo` or already-efficient portfolios (withheld on partial coverage and read-only public reports), storing only email + deduplicated `{ provider, modelId }` models and honestly labeling automated price-drop monitoring as not active yet
+- Mocked Vitest coverage (`tests/price-alerts/price-alerts.test.ts` and updated `tests/results-presentation.test.ts`) plus updated `README.md`, `ARCHITECTURE.md`, and `TESTS.md`
+
+**Learned:**
+- TODO: fill with my actual learning
+
+**Stuck on:**
+- TODO: fill honestly
+
+**Tomorrow:**
+- TODO: fill based on the actual project plan

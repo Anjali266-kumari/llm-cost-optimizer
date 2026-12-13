@@ -5,7 +5,7 @@ import {
   type SupabaseCallOptions,
 } from "../supabase/server";
 
-export type RateLimitScope = "ai" | "report";
+export type RateLimitScope = "ai" | "report" | "price_alert";
 
 export interface RateLimitRule {
   windowSeconds: number;
@@ -18,6 +18,10 @@ export const RATE_LIMIT_RULES: Record<RateLimitScope, RateLimitRule> = {
     maxRequests: 10,
   },
   report: {
+    windowSeconds: 900, // 15 minutes
+    maxRequests: 10,
+  },
+  price_alert: {
     windowSeconds: 900, // 15 minutes
     maxRequests: 10,
   },
@@ -193,7 +197,9 @@ export async function checkIpRateLimit(
         message:
           scope === "ai"
             ? "Too many AI extraction requests from your network. Please wait a few minutes and try again, or use manual entry below."
-            : "Too many report submissions from your network. Please wait a few minutes before trying again.",
+            : scope === "price_alert"
+              ? "Too many price-alert signup requests from your network. Please wait a few minutes before trying again."
+              : "Too many report submissions from your network. Please wait a few minutes before trying again.",
       };
     }
 
@@ -232,7 +238,9 @@ export async function checkIpRateLimit(
         message:
           scope === "ai"
             ? "Too many AI extraction requests from your network. Please wait a few minutes and try again, or use manual entry below."
-            : "Too many report submissions from your network. Please wait a few minutes before trying again.",
+            : scope === "price_alert"
+              ? "Too many price-alert signup requests from your network. Please wait a few minutes before trying again."
+              : "Too many report submissions from your network. Please wait a few minutes before trying again.",
       };
     }
 

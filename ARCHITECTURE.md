@@ -75,7 +75,7 @@ Engine results (`PortfolioOptimizationResult` and `WorkloadOptimizationResult`) 
 
 - `ResultsOverview`: Renders headline monthly/annual spend and savings cards, safe percentage formatting (`null` on `$0.00` baseline so `NaN`/`Infinity` never appear), and the fictional Meterline discount disclosure.
 - `SavingsBreakdown`: Renders an accessible sequential bar chart (`Step 1` through `Step 5`) and toggleable semantic `<table>` driven directly by `result.leverSavings` without recomputing savings in the UI.
-- `OpportunityMessage`: Classifies **complete** portfolios strictly at the `> $1,000/mo` (Meterline opportunity) and `< $50/mo` or zero non-Meterline savings (lean stack + non-functional `"Price alerts coming soon"` notice) boundaries.
+- `OpportunityMessage`: Classifies **complete** portfolios strictly at the `> $1,000/mo` (Meterline opportunity) and `< $50/mo` or zero non-Meterline savings (lean stack + interactive `"Tell me when prices drop for my stack"` signup waitlist via `PriceAlertSignupForm` when `allowPriceAlertSignup` is true, suppressed on partial coverage and read-only public reports).
 - `WorkloadResultCard` & `ModelComparison`: Displays current vs. recommended models, one-sentence `recommendationReason`, up to three eligible model comparisons (distinguishing lower-cost, current, and higher-cost options), expandable assumptions/warnings, and jump links for unpriced workloads.
 - `ResultsAssumptions`: Separates user-provided inputs, engine assumptions, and official pricing source URLs/dates (`pricingSources`).
 
@@ -84,7 +84,14 @@ Engine results (`PortfolioOptimizationResult` and `WorkloadOptimizationResult`) 
 - Editing, adding, or removing any workload after calculation compares serialized `Workload[]` snapshots in `WorkloadList.tsx` and surfaces a clear outdated-results banner with a local **Recalculate** button (never triggering AI extraction).
 - When `result.complete === false`, whole-portfolio threshold guidance (`> $1,000` or `< $50`) is withheld in favor of a partial-coverage warning linking directly to each unpriced workload card. When `result.pricedCount === 0`, an informative empty-coverage state replaces KPI cards and charts so unpriced workloads are never displayed as `$0.00`.
 
-## Saved Reports, Leads, Email & Abuse Protection
+## Saved Reports, Leads, Price Alerts, Email & Abuse Protection
+
+### Price-Alert Waitlist Persistence (`< $50/mo` or Already Efficient)
+
+1. Rendered strictly inside `OpportunityMessage` when `summary.state === "low_or_efficient"` and `allowPriceAlertSignup` is true (never on `partial_coverage` or `/report/[reportId]`).
+2. `extractUniqueStackModelsFromWorkloads()` extracts only `{ provider, modelId }` pairs—never token counts, prompt descriptions, or company/role info.
+3. `POST /api/price-alerts` (`handleCreatePriceAlertPost`) enforces `"price_alert"` IP rate limiting (`10` req / `15 min`), `16,384`-byte body cap, `.strict()` Zod schema (`priceAlertSignupRequestSchema`), and calls `upsert_price_alert_signup` RPC (`supabase/migrations/002_price_alert_signups.sql`) which deduplicates by `idempotency_key` OR `(email_normalized, stack_fingerprint)` and blocks `anon`/`authenticated` reads via RLS + `REVOKE ALL`.
+4. Returns `{ signupId, isDuplicate, monitoredModelCount, automatedAlertsActive: false, message }` without returning or logging `email`, honestly noting automated monitoring/alerts are not active yet.
 
 ### Report Persistence & Public/Private Isolation
 
