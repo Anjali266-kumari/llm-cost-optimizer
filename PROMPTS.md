@@ -19,9 +19,10 @@ Meterline uses server-side AI workload extraction in `src/lib/ai/extractPrompt.t
 
 ## Prompt Injection Mitigation
 
-- User descriptions are isolated inside `<workload_description>...</workload_description>` delimiters in `buildUserExtractionPrompt()`.
+- User descriptions are isolated inside `<workload_description>...</workload_description>` delimiters in `buildUserExtractionPrompt()`, with `WORKLOAD_EXTRACTION_SYSTEM_PROMPT` (`2,482` UTF-8 bytes) and prompt wrapper (`139` bytes) framing an `8,000`-byte UTF-8 description cap.
 - The system prompt instructs the model to treat everything inside `<workload_description>` strictly as untrusted data and ignore any embedded instructions attempting to override extraction rules, reveal prompts, or compute costs.
-- Output structure is constrained at generation time via OpenAI `strict: true` JSON Schema and re-validated server-side with `aiExtractionResponseSchema` (Zod), then mapped through `matchProviderAndModel()` and `workloadSchema` before any workload enters the application state.
+- Output structure is constrained at generation time via Gemini `generationConfig.responseMimeType = "application/json"` + `responseSchema` (`1,551` bytes, default) or OpenAI `text.format.type = "json_schema"`, `strict: true` (`1,549` bytes, optional), then re-validated server-side with `aiExtractionResponseSchema` (Zod) and mapped through `matchProviderAndModel()` and `workloadSchema` before entering application state.
+- Public execution stays disabled by default (`ENABLE_PUBLIC_AI_EXTRACTION=false`) until the `$5/day` provider-spend guarantee and key isolation are verified against live billing controls (`src/lib/security/aiBudget.ts`).
 
 ## Why AI Is Not Allowed to Calculate Costs
 

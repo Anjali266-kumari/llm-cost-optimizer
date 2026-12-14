@@ -1,3 +1,5 @@
+> **Author Note:** All factual `Shipped today` entries preserve project history. Personal `Hours worked`, `Learned`, `Stuck on`, and `Tomorrow` items remain marked `TODO` for you to complete in your own words. Git history currently spans **3 distinct local calendar days** (`2026-12-12`, `2026-12-13`, `2026-12-14` `+0530`; **2 distinct UTC days**, `2026-12-12` and `2026-12-13`).
+
 ## Day 1 — 2026-12-11
 
 **Hours worked:** TODO
@@ -135,3 +137,22 @@ Build plain-English AI workload intake with structured output validation and gra
 
 **Tomorrow:**
 - TODO: fill based on the actual project plan
+
+## Day 8 — 2026-12-14
+
+**Hours worked:** TODO
+
+**Shipped today:**
+- GitHub Actions CI workflow (`.github/workflows/ci.yml`) running `npm ci`, `npm run lint`, `npm run typecheck`, and `npm test` on pushes to `main` (Node `24`).
+- Official pricing & model-catalog gap audit (`90`-day `checkedAt` + `validThrough` UTC gating in `src/data/pricing.ts`), verified Mistral/DeepSeek/Groq URLs and `openai/gpt-oss-120b`/`20b` `50%` cache rates, added verified `ministral-3b-latest` (`Ministral 3 3B` GA), documented Mistral Medium / DeepSeek / Groq self-serve deprecation & tier gaps, explicit Enterprise/Contact-Sales unpriced handling for Groq Llama models (`2026-08-16` self-serve deprecation), and evidence-graded `MODEL_TIERS.md` / `src/data/modelTiers.ts`.
+- Added/updated project and assignment deliverables (`GTM.md`, `UNIT_ECONOMICS.md`, `LANDING_COPY.md`, `METRICS.md`, `RETRO.md` template, `CUSTOMER_CONVERSATIONS.md` template, `README.md`, `ARCHITECTURE.md`, `PROMPTS.md`, `TESTS.md`).
+- Hardened AI & Supabase boundary controls (`isPricingCurrent` check in `src/lib/security/aiBudget.ts`, Gemini `HTTP 402` billing-limit handling in `src/lib/ai/geminiExtractor.ts`, `SUPABASE_TIMEOUT_MS = 12_000` & `errorKind` in `src/lib/supabase/server.ts`, and `56s` sequential deadline clamping inside `maxDuration = 60` in `src/lib/ai/parseWorkloadHandler.ts`), expanding mocked tests to `104` across `15` files.
+
+**Learned:**
+- TODO: fill with your own notes.
+
+**Stuck on:**
+- TODO: fill with your own notes.
+
+**Tomorrow:**
+- TODO: supply screenshots, demo video link, personal reflections, and real customer conversation entries.
