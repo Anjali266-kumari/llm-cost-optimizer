@@ -455,4 +455,33 @@ describe("results presentation logic and components", () => {
     );
     expect(html).toContain("Recalculate");
   });
+
+  it("recalculates restored results with expired-price checks and surfaces pricing-change banner", () => {
+    vi.setSystemTime(new Date("2027-01-02T12:00:00Z"));
+
+    const html = renderToStaticMarkup(
+      createElement(AnalysisResults, {
+        workloads: [
+          {
+            ...sampleWorkload,
+            provider: "google",
+            model: "gemini-3.8-flash",
+          },
+        ],
+        isStale: false,
+        isPricingOutdated: true,
+        previousCalculatedDate: "2026-12-14",
+        canRecalculate: true,
+        onRecalculate: () => {},
+      })
+    );
+
+    expect(html).toContain(
+      "Provider pricing data or expiration status changed since your previous calculation (2026-12-14)."
+    );
+    expect(html).toContain("Recalculate");
+    // Expired gemini-3.8-flash promotional rate (validThrough 2026-12-31) must be blocked on 2027-01-02
+    expect(html).toContain("No priced workloads available to calculate");
+    expect(html).toContain("expired after 2026-12-31 (UTC)");
+  });
 });

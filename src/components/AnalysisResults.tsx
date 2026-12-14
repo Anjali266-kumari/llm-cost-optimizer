@@ -13,11 +13,15 @@ import SaveReportForm from "./results/SaveReportForm";
 export default function AnalysisResults({
   workloads,
   isStale = false,
+  isPricingOutdated = false,
+  previousCalculatedDate = null,
   canRecalculate = true,
   onRecalculate,
 }: {
   workloads: Workload[];
   isStale?: boolean;
+  isPricingOutdated?: boolean;
+  previousCalculatedDate?: string | null;
   canRecalculate?: boolean;
   onRecalculate?: () => void;
 }) {
@@ -57,6 +61,31 @@ export default function AnalysisResults({
             <span>
               Your workloads changed since this estimate was calculated. Results
               below reflect your previous snapshot.
+            </span>
+          </div>
+          {onRecalculate && (
+            <button
+              type="button"
+              className="button button-small"
+              disabled={!canRecalculate}
+              onClick={onRecalculate}
+            >
+              <RefreshCw size={13} /> Recalculate
+            </button>
+          )}
+        </div>
+      )}
+
+      {!isStale && isPricingOutdated && (
+        <div className="stale-banner" role="status">
+          <div>
+            <AlertTriangle size={16} />
+            <span>
+              Provider pricing data or expiration status changed since your
+              previous calculation
+              {previousCalculatedDate ? ` (${previousCalculatedDate})` : ""}.
+              Results below have been recalculated using current pricing and
+              expiration checks.
             </span>
           </div>
           {onRecalculate && (

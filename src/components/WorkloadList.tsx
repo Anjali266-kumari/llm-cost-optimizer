@@ -3,10 +3,14 @@
 import { useEffect, useState } from "react";
 import { ArrowRight, Plus, ShieldCheck } from "lucide-react";
 import {
+  computePricingSnapshotMetadata,
   loadDrafts,
   loadPreservedWorkloads,
+  loadSavedAnalysisSnapshot,
+  saveAnalysis,
   saveDrafts,
   saveWorkloads,
+  type SavedAnalysisSnapshot,
 } from "../lib/storage";
 import { z } from "zod";
 import {
@@ -45,19 +49,31 @@ const toDraft = (w: Workload): Draft => ({
   batchEligiblePercentage: String(w.batchEligiblePercentage),
 });
 
+const stringOrNumber = z
+  .union([z.string(), z.number()])
+  .transform((value) => String(value));
+
 const draftSchema = z.object({
   id: z.string().min(1),
-  name: z.string().optional(),
+  name: z
+    .string()
+    .nullable()
+    .optional()
+    .transform((value) => value ?? ""),
   provider: z.string(),
   model: z.string(),
-  requestsPerMonth: z.string(),
-  averageInputTokens: z.string(),
-  averageOutputTokens: z.string(),
+  requestsPerMonth: stringOrNumber,
+  averageInputTokens: stringOrNumber,
+  averageOutputTokens: stringOrNumber,
   taskType: z.enum(taskTypes),
   qualityRequirement: z.enum(qualityRequirements),
-  repeatedPrefixPercentage: z.string(),
-  batchEligiblePercentage: z.string(),
-  inferredFields: z.array(z.string()).optional(),
+  repeatedPrefixPercentage: stringOrNumber,
+  batchEligiblePercentage: stringOrNumber,
+  inferredFields: z
+    .array(z.string())
+    .nullable()
+    .optional()
+    .transform((value) => value ?? undefined),
 });
 
 const numericKeys = [
@@ -106,17 +122,25 @@ export default function WorkloadList() {
   const [drafts, setDrafts] = useState<Draft[]>([]);
   const [ready, setReady] = useState(false);
   const [storageError, setStorageError] = useState(false);
-  const [analysis, setAnalysis] = useState<Workload[] | null>(null);
+  const [analysis, setAnalysis] = useState<SavedAnalysisSnapshot | null>(null);
 
   // Hydrate browser-only storage after initial mount to avoid SSR mismatches.
   useEffect(() => {
     const savedDrafts = parseSavedDrafts(loadDrafts());
     const preservedWorkloads = loadPreservedWorkloads();
     if (savedDrafts !== null && (savedDrafts.length > 0 || preservedWorkloads.length === 0)) {
+      const seenIds = new Set(savedDrafts.map((item) => item.id));
+      const missingPreserved = preservedWorkloads
+        .filter((item) => !seenIds.has(item.id))
+        .map(toDraft);
       // eslint-disable-next-line react-hooks/set-state-in-effect
-      setDrafts(savedDrafts);
+      setDrafts([...savedDrafts, ...missingPreserved]);
     } else {
       setDrafts(preservedWorkloads.map(toDraft));
+    }
+    const savedAnalysis = loadSavedAnalysisSnapshot();
+    if (savedAnalysis) {
+      setAnalysis(savedAnalysis);
     }
     setReady(true);
   }, []);
@@ -129,9 +153,17 @@ export default function WorkloadList() {
       .map((result) => result.data);
     const workloadsSaved = saveWorkloads(valid);
     const draftsSaved = saveDrafts(drafts);
+    const analysisSaved = analysis
+      ? saveAnalysis(analysis.workloads, {
+          calculatedDateIso:
+            analysis.calculatedDateIso ??
+            computePricingSnapshotMetadata().calculatedDateIso,
+          pricingFingerprint: analysis.pricingFingerprint ?? "",
+        })
+      : saveAnalysis(null);
     // eslint-disable-next-line react-hooks/set-state-in-effect
-    setStorageError(!workloadsSaved || !draftsSaved);
-  }, [drafts, ready]);
+    setStorageError(!workloadsSaved || !draftsSaved || !analysisSaved);
+  }, [drafts, analysis, ready]);
 
   const valid = drafts
     .map(parseDraft)
@@ -141,8 +173,20 @@ export default function WorkloadList() {
   const sum = (fn: (w: Workload) => number) =>
     valid.reduce((total, item) => total + fn(item), 0);
 
+  const currentPricingMetadata = computePricingSnapshotMetadata();
   const isStale =
-    analysis !== null && JSON.stringify(analysis) !== JSON.stringify(valid);
+    analysis !== null &&
+    JSON.stringify(analysis.workloads) !== JSON.stringify(valid);
+  const isPricingOutdated =
+    analysis !== null &&
+    analysis.pricingFingerprint !== currentPricingMetadata.pricingFingerprint;
+
+  const calculateSnapshot = () => {
+    setAnalysis({
+      workloads: valid,
+      ...computePricingSnapshotMetadata(),
+    });
+  };
 
   return (
     <section className="workloads section" id="workloads">
@@ -273,7 +317,7 @@ export default function WorkloadList() {
             type="button"
             className="calculate"
             disabled={valid.length === 0}
-            onClick={() => setAnalysis(valid)}
+            onClick={calculateSnapshot}
           >
             Calculate optimization <ArrowRight size={15} />
           </button>
@@ -281,10 +325,12 @@ export default function WorkloadList() {
 
         {analysis && (
           <AnalysisResults
-            workloads={analysis}
+            workloads={analysis.workloads}
             isStale={isStale}
+            isPricingOutdated={isPricingOutdated}
+            previousCalculatedDate={analysis.calculatedDateIso}
             canRecalculate={valid.length > 0}
-            onRecalculate={() => setAnalysis(valid)}
+            onRecalculate={calculateSnapshot}
           />
         )}
       </div>
