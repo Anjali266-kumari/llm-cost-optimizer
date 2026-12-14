@@ -28,6 +28,11 @@ describe("provider and model alias matcher", () => {
     expect(gpt54.status).toBe("exact");
     expect(gpt54.provider).toBe("openai");
     expect(gpt54.model).toBe("gpt-5.4");
+
+    const ministral3b = matchProviderAndModel("Mistral", "ministral-3b-latest");
+    expect(ministral3b.status).toBe("exact");
+    expect(ministral3b.provider).toBe("mistral");
+    expect(ministral3b.model).toBe("ministral-3b-latest");
   });
 
   it("flags ambiguous model family names instead of guessing a version", () => {

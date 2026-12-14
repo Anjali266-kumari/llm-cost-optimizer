@@ -108,6 +108,22 @@ const exactModelAliases: Record<string, { provider: string; modelId: string }> =
     provider: "mistral",
     modelId: "mistral-small-latest",
   },
+  "ministral-3b-latest": {
+    provider: "mistral",
+    modelId: "ministral-3b-latest",
+  },
+  "ministral-3-3b-25-12": {
+    provider: "mistral",
+    modelId: "ministral-3b-latest",
+  },
+  "ministral-3b-2512": {
+    provider: "mistral",
+    modelId: "ministral-3b-latest",
+  },
+  "ministral-3-3b": {
+    provider: "mistral",
+    modelId: "ministral-3b-latest",
+  },
   "deepseek-v4-pro": { provider: "deepseek", modelId: "deepseek-v4-pro" },
   "deepseek-v4.pro": { provider: "deepseek", modelId: "deepseek-v4-pro" },
   "deepseek-flash": { provider: "deepseek", modelId: "deepseek-flash" },
@@ -206,6 +222,18 @@ const ambiguousModelFamilies: Record<
     modelIds: ["mistral-small-latest"],
     reason:
       '"Mistral Small" does not specify an exact version. Confirm whether you use mistral-small-latest or select another model.',
+  },
+  ministral: {
+    provider: "mistral",
+    modelIds: ["ministral-3b-latest"],
+    reason:
+      '"Ministral" spans 3B, 8B, and 14B variants; confirm whether you use ministral-3b-latest or select another model.',
+  },
+  "ministral-3": {
+    provider: "mistral",
+    modelIds: ["ministral-3b-latest"],
+    reason:
+      '"Ministral 3" spans 3B, 8B, and 14B variants; confirm whether you use ministral-3b-latest or select another model.',
   },
   gpt: {
     provider: "openai",

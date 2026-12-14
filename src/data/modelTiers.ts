@@ -184,6 +184,25 @@ export const modelTiers: ModelTiers[] = [
     sourceUrls: ["https://docs.mistral.ai/inference/pricing"],
   },
   {
+    provider: "mistral",
+    modelId: "ministral-3b-latest",
+    tiers: {
+      chat: "economy",
+      classification: "economy",
+      summarization: "economy",
+      code_generation: "economy",
+      rag_qa: "economy",
+      agentic: "economy",
+    },
+    evidenceStatus: "engineering_judgment",
+    evidenceNote:
+      "Unsupported by verified task benchmarks (Mistral docs verify 256K context & pricing only for Ministral 3 3B); conservatively placed at economy across all 6 tasks as provisional engineering judgment.",
+    sourceUrls: [
+      "https://docs.mistral.ai/models/ministral-3-3b-25-12",
+      "https://docs.mistral.ai/inference/pricing",
+    ],
+  },
+  {
     provider: "deepseek",
     modelId: "deepseek-v4-pro",
     tiers: {

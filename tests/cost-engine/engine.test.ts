@@ -552,5 +552,34 @@ describe("cost engine", () => {
     expect(findModelPricing("mistral", "mistral-large-latest")?.sourceUrl).toBe(
       "https://docs.mistral.ai/inference/pricing"
     );
+
+    // Verified Mistral Ministral 3 3B (non-deprecated GA edge model)
+    const ministral3b = findModelPricing("mistral", "ministral-3b-latest");
+    expect(isKnownProviderModel("mistral", "ministral-3b-latest")).toBe(true);
+    expect(ministral3b?.inputPerMillion).toBe(0.1);
+    expect(ministral3b?.outputPerMillion).toBe(0.1);
+    expect(ministral3b?.batchInputPerMillion).toBe(0.05);
+    expect(ministral3b?.batchOutputPerMillion).toBe(0.05);
+    expect(ministral3b?.cachedInputPerMillion).toBeUndefined();
+    const ministralRes = optimizeWorkload(
+      {
+        ...w,
+        id: "ministral-3b-check",
+        provider: "mistral",
+        model: "ministral-3b-latest",
+        qualityRequirement: "cheapest",
+        repeatedPrefixPercentage: 0,
+        batchEligiblePercentage: 50,
+      },
+      undefined,
+      undefined,
+      undefined,
+      "2026-12-14"
+    );
+    expect(ministralRes.ok).toBe(true);
+    if (ministralRes.ok) {
+      expect(ministralRes.current.monthlyCost).toBeCloseTo(25);
+      expect(ministralRes.leverSavings.batching).toBeCloseTo(6.25);
+    }
   });
 });

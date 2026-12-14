@@ -152,6 +152,18 @@ export const pricing: ModelPricing[] = [
       "Standard inference tier for Mistral Small 4 with Mistral Batch API 50% discount. Prompt caching is not listed on Mistral pricing; regional EU/US endpoints add +10% (1.1x) and custom Priority Tier rates are not modeled.",
   },
   {
+    provider: "mistral",
+    modelId: "ministral-3b-latest",
+    inputPerMillion: 0.1,
+    outputPerMillion: 0.1,
+    batchInputPerMillion: 0.05,
+    batchOutputPerMillion: 0.05,
+    sourceUrl: "https://docs.mistral.ai/inference/pricing",
+    checkedAt: "2026-12-14",
+    conditions:
+      "Standard inference tier for Ministral 3 (3B, v25.12) with Mistral Batch API 50% discount. Prompt caching is not listed on Mistral pricing; regional EU/US endpoints add +10% (1.1x) and custom Priority Tier rates are not modeled.",
+  },
+  {
     provider: "deepseek",
     modelId: "deepseek-v4-pro",
     inputPerMillion: 1.32,
@@ -203,9 +215,9 @@ export const pricing: ModelPricing[] = [
 
 const unavailablePricingReasons: Record<string, string> = {
   "groq:llama-3.3-70b-versatile":
-    "Groq moved llama-3.3-70b-versatile to Enterprise / Contact Sales (deprecated self-serve pricing); switch to openai/gpt-oss-120b or openai/gpt-oss-20b for current Groq self-serve pricing.",
+    "Groq deprecated llama-3.3-70b-versatile for free/developer tiers on 2026-08-16 and restricts it to Enterprise / Contact Sales contracts; switch to openai/gpt-oss-120b or openai/gpt-oss-20b for current Groq self-serve pricing.",
   "groq:llama-3.1-8b-instant":
-    "Groq moved llama-3.1-8b-instant to Enterprise / Contact Sales (no public self-serve list rate); switch to openai/gpt-oss-20b for current Groq self-serve pricing.",
+    "Groq deprecated llama-3.1-8b-instant for free/developer tiers on 2026-08-16 and restricts it to Enterprise / Contact Sales contracts; switch to openai/gpt-oss-20b for current Groq self-serve pricing.",
 };
 
 export function getUnavailablePricingReason(

@@ -46,6 +46,7 @@ const config: ProviderSeed[] = [
     models: [
       { id: "mistral-large-latest", name: "Mistral Large 4 (mistral-large-latest)" },
       { id: "mistral-small-latest", name: "Mistral Small 4 (mistral-small-latest)" },
+      { id: "ministral-3b-latest", name: "Ministral 3 3B (ministral-3b-latest)" },
     ],
   },
   {

@@ -9,9 +9,9 @@ Audited `2026-12-13`. All modeled rates are standard synchronous text-token list
 | **OpenAI** | `gpt-5.4` | `GPT-4o` | `GPT-4o mini` | All 3 verified (`2026-12-13`) |
 | **Anthropic** | `claude-opus-5-5` | `claude-sonnet-5-5` | `claude-haiku-5-5` | All 3 verified (`2026-12-13`) |
 | **Google Gemini** | `gemini-3.1-pro-preview` | `gemini-3.8-flash` | `gemini-3.5-flash-lite` | All 3 verified (`2026-12-13`; `3.8-flash` promo ends `2026-12-31`) |
-| **Mistral** | `mistral-large-latest` | *Gap (not catalogued)* | `mistral-small-latest` | Flagship & Smaller verified (`2026-12-13`) |
-| **DeepSeek** | `deepseek-v4-pro` | *Gap (not catalogued)* | `deepseek-flash` | Pro & Flash verified at Peak rates (`2026-12-13`) |
-| **Groq (Hosted Open-Weight)** | *Legacy `llama-3.3-70b-versatile` moved to Enterprise* | `openai/gpt-oss-120b` | `openai/gpt-oss-20b` | `gpt-oss-120b` & `gpt-oss-20b` verified (`2026-12-13`); Llama models Enterprise / Contact Sales (unpriced) |
+| **Mistral** | `mistral-large-latest` | *Gap: `mistral-medium-latest` (`3.5`) deprecated `2026-10-31` -> replaced by Large 4* | `mistral-small-latest` (`119B` MoE) & `ministral-3b-latest` (`3B` edge) | 3 active GA models verified (`2026-12-14`) |
+| **DeepSeek** | `deepseek-v4-pro` | *Gap: DeepSeek API publishes only 2 active models (`Pro` & `Flash`)* | `deepseek-flash` | Pro & Flash verified at Peak rates (`2026-12-14`) |
+| **Groq (Hosted Open-Weight)** | *Gap: Llama `3.3-70b`/`3.1-8b` deprecated self-serve `2026-08-16` (Contact Sales); `qwen/qwen3.8-27b` Preview-only* | `openai/gpt-oss-120b` (Groq's highest self-serve Production model) | `openai/gpt-oss-20b` | `gpt-oss-120b` & `gpt-oss-20b` verified (`2026-12-14`); Enterprise/Preview gaps documented |
 
 ---
 
@@ -50,30 +50,35 @@ Audited `2026-12-13`. All modeled rates are standard synchronous text-token list
   - https://docs.mistral.ai/inference/batch-processing
   - https://docs.mistral.ai/inference/regional-inference
   - https://docs.mistral.ai/inference/priority-tier
+  - https://docs.mistral.ai/inference/model-lifecycle
+  - https://docs.mistral.ai/getting-started/models
   - https://docs.mistral.ai/models/mistral-large-4-0
-  - https://docs.mistral.ai/models/mistral-small-4-0-26-03 (checked `2026-12-13` UTC)
+  - https://docs.mistral.ai/models/mistral-small-4-0-26-03
+  - https://docs.mistral.ai/models/ministral-3-3b-25-12 (lifecycle & rates re-verified `2026-12-14` UTC)
 - **Mistral Large 4** (`mistral-large-latest`): Input `$0.70`, Output `$2.10`, Cached input `$0.07`, Batch input `$0.35`, Batch output `$1.05` (`50%` Batch API discount).
 - **Mistral Small 4** (`mistral-small-latest`): Input `$0.15`, Output `$0.60`, Batch input `$0.075`, Batch output `$0.30` (`50%` Batch API discount confirmed on `mistral-small-latest`; prompt caching is not listed on Mistral pricing and remains unavailable).
-- **Conditions & Caveats:** Regional EU/US inference endpoints add `+10%` (`1.1x`), and custom Priority Tier accounts require account setup (neither modeled here). No dedicated mid-tier Mistral model (between Small 4 and Large 4) is included.
+- **Ministral 3 3B** (`ministral-3b-latest`, v25.12 GA): Input `$0.10`, Output `$0.10`, Batch input `$0.05`, Batch output `$0.05` (`50%` Batch API discount; prompt caching is not listed on Mistral pricing and remains unavailable).
+- **Conditions, Lifecycle & Gap Note:** Regional EU/US inference endpoints add `+10%` (`1.1x`), and custom Priority Tier accounts require account setup (neither modeled here). No non-deprecated Mistral `"Medium"` tier is included because `Mistral Medium 3.5` (`mistral-medium-3-5` / `mistral-medium-latest`) was deprecated on `2026-10-31` (retiring `2027-04-30`) with **`Mistral Large 4`** listed as its official replacement and removed from the current pricing page; `Magistral Medium 1.2` (`magistral-medium-2509` / `magistral-medium-latest`) and `Magistral Small 1.2` retired `2026-07-31`; and `Codestral 25.08` (`codestral-latest`) was deprecated `2026-11-30` (retiring `2026-12-31`). Third-party Z.ai (`GLM-5.4`) models hosted on Mistral are excluded from Mistral's first-party lineup.
 
 ## DeepSeek
 
 - **Source:** https://api-docs.deepseek.com/quick_start/pricing/ (checked `2026-12-13` UTC)
 - **DeepSeek V4 Pro** (`deepseek-v4-pro`): Modeled conservatively at Peak rates: Input `$1.32`, Output `$3.96`, Cache hit `$0.044` (Off-peak is `50%` lower: `$0.66` / `$1.98` / `$0.022`).
 - **DeepSeek V4.1 Flash** (`deepseek-flash`): Modeled conservatively at Peak rates: Input `$0.30`, Output `$1.20`, Cache hit `$0.006` (Off-peak is `50%` lower: `$0.15` / `$0.60` / `$0.003`).
-- **Conditions & Caveats:** Peak hours apply weekdays `01:00–04:00` and `06:00–10:00 UTC` (excluding Chinese public holidays). DeepSeek Batch API pricing is not listed and remains unavailable. No dedicated third mid-tier DeepSeek model is catalogued.
+- **Conditions & Caveats:** Peak hours apply weekdays `01:00–04:00` and `06:00–10:00 UTC` (excluding Chinese public holidays). DeepSeek Batch API pricing is not listed and remains unavailable. Verified `2026-12-14` UTC that `api-docs.deepseek.com/quick_start/pricing/` publishes only these two active API models (`DeepSeek-V4.1-Flash-1017` and `DeepSeek-V4-Pro-0813`, with legacy `deepseek-v4-flash` retired into `deepseek-flash`); no dedicated third mid-tier model exists.
 
 ## Groq (Hosted Open-Weight)
 
 - **Sources:**
   - https://console.groq.com/docs/models
+  - https://console.groq.com/docs/deprecations
   - https://console.groq.com/docs/batch
-  - https://console.groq.com/docs/prompt-caching (checked `2026-12-13` UTC)
-- **GPT-OSS 120B** (`openai/gpt-oss-120b`): Input `$0.33`, Output `$0.71`, Cached input `$0.165` (`50%` prompt-caching discount), Batch input `$0.165`, Batch output `$0.355` (`50%` Batch API discount).
+  - https://console.groq.com/docs/prompt-caching (re-verified `2026-12-14` UTC)
+- **GPT-OSS 120B** (`openai/gpt-oss-120b`): Input `$0.33`, Output `$0.71`, Cached input `$0.165` (`50%` prompt-caching discount), Batch input `$0.165`, Batch output `$0.355` (`50%` Batch API discount). Groq's Featured Models section markets it as OpenAI's flagship open-weight `120B` model and lists it as the highest-capacity self-serve Production model.
 - **GPT-OSS 20B** (`openai/gpt-oss-20b`): Input `$0.17`, Output `$0.36`, Cached input `$0.085` (`50%` prompt-caching discount), Batch input `$0.085`, Batch output `$0.18` (`50%` Batch API discount).
-- **Llama 3.3 70B Versatile** (`llama-3.3-70b-versatile`): **Pricing unavailable** — official Groq model documentation lists Llama 3.3 70B as **Enterprise / Contact Sales**. Retained in `src/data/providers.ts` to preserve saved user workloads and displays an explicit unavailable/Contact-Sales warning rather than calculating with outdated `$0.59/$0.79` rates.
-- **Llama 3.1 8B Instant** (`llama-3.1-8b-instant`): **Pricing unavailable** — **Enterprise / Contact Sales** on Groq. Retained in `src/data/providers.ts` with an explicit unavailable-pricing warning.
-- **Conditions & Caveats:** Groq `console.groq.com/docs/prompt-caching` applies a flat `50%` discount for cached input prefixes (2-hour TTL), and `console.groq.com/docs/batch` applies a `50%` Batch API discount (24-hour to 7-day window); Meterline models them conservatively without stacking. Third-party aggregator estimates are intentionally excluded.
+- **Llama 3.3 70B Versatile** (`llama-3.3-70b-versatile`): **Pricing unavailable** — Groq deprecated free/developer-tier access on `2026-08-16` (recommending `openai/gpt-oss-120b`) and lists `llama-3.3-70b-versatile` as **Enterprise / Contact Sales**. Retained in `src/data/providers.ts` to preserve saved user workloads and displays an explicit unavailable/Contact-Sales warning.
+- **Llama 3.1 8B Instant** (`llama-3.1-8b-instant`): **Pricing unavailable** — Groq deprecated free/developer-tier access on `2026-08-16` (recommending `openai/gpt-oss-20b`) and lists `llama-3.1-8b-instant` as **Enterprise / Contact Sales**. Retained in `src/data/providers.ts` with an explicit unavailable-pricing warning.
+- **Conditions & Lifecycle Gap Note:** Groq `console.groq.com/docs/prompt-caching` applies a flat `50%` discount for cached input prefixes (`2`-hour TTL), and `console.groq.com/docs/batch` applies a `50%` Batch API discount (`24`-hour to `7`-day window); Meterline models them conservatively without stacking. Groq's other larger/frontier models (`meta-models/muse-spark-open`, `minimaxai/minimax-m2.7`) are **Preview / Contact Sales**, while `qwen/qwen3.8-27b` (`$0.80` input / `$4.00` output) is marked **Preview only** (*"not for production environments; may be discontinued at short notice"*) and omitted from production recommendations. Earlier self-serve models (`moonshotai/kimi-k2-instruct-0905` retired `2026-04-15`; `qwen/qwen3-32b` & `llama-4-scout` retired `2026-07-17`) were consolidated into `openai/gpt-oss-120b`. Third-party aggregator estimates are intentionally excluded.
 
 ## How an Operator Updates Pricing After Expiration or > 90 Days
 
@@ -89,7 +94,7 @@ To update rates after verification:
 
 ## Remaining Research TODOs
 
-- Add a verified mid-tier Mistral model (`mistral-medium-latest`) if Mistral publishes stable current docs and pricing for it.
-- Verify whether DeepSeek publishes a separate mid-tier model or Batch API discount.
-- Confirm whether `openai/gpt-oss-120b` / `20b` or newer open-weight replacements (`qwen/*`) become standard flagship open-weight offerings on Groq with public self-serve pricing.
+- Add a dedicated mid-tier Mistral model only if Mistral releases a non-deprecated replacement between `Mistral Small 4` and `Mistral Large 4` (noting `Mistral Medium 3.5` is scheduled for retirement on `2027-04-30` in favor of `Mistral Large 4`).
+- Add a mid-tier DeepSeek model only if DeepSeek adds a third public API tier beyond `deepseek-v4-pro` and `deepseek-flash`, and add Batch pricing if DeepSeek publishes a Batch API discount.
+- Add a frontier-tier open-weight Production model on Groq only if Groq graduates a frontier model from Preview/Contact Sales to self-serve Production pricing.
 - Add optional time-of-day Peak/Off-Peak modeling for DeepSeek and context-length tiering (`> 100k`, `> 200k`, `> 272k`) for Anthropic/Gemini/OpenAI in a future release.
