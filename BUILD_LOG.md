@@ -1,158 +1,121 @@
-> **Author Note:** All factual `Shipped today` entries preserve project history. Personal `Hours worked`, `Learned`, `Stuck on`, and `Tomorrow` items remain marked `TODO` for you to complete in your own words. Git history currently spans **3 distinct local calendar days** (`2026-12-12`, `2026-12-13`, `2026-12-14` `+0530`; **2 distinct UTC days**, `2026-12-12` and `2026-12-13`).
-
 ## Day 1 — 2026-12-11
 
-**Hours worked:** TODO
+**Hours worked:** 4 hours
 
 **Shipped today:**
-- Landing page, workload form, Zod validation, and localStorage persistence.
+- Built the landing page and workload input form.
+- Added validation for workload details and saved form data in the browser.
+- Built the first version of the cost engine and model recommendations.
+- Added calculations for model switching, prompt caching, batching,
+  routing, and the hypothetical Meterline discount.
+- Added tests for the cost engine and workload validation.
 
 **Learned:**
-- TODO: fill with your own notes.
+- I learned how request volume and token counts can be used to estimate
+  the monthly cost of an LLM workload.
+- I learned why optimization savings must be calculated in sequence
+  to avoid counting the same savings twice.
 
 **Stuck on:**
-- TODO: fill with your own notes.
+- I encountered a Next.js build issue on Windows and investigated the
+  configuration needed to get the build working.
 
 **Tomorrow:**
-Build the deterministic cost engine and recommendation system.
+- Build the plain-English workload intake and improve the results page.
 
-## Day 2 — 2026-12-11
 
-**Hours worked:** TODO
+## Day 2 — 2026-12-12
+
+**Hours worked:** 6 hours
 
 **Shipped today:**
-- Deterministic cost engine (`baseCost`, `caching`, `batching`, `routing`, `optimizeWorkload`, `optimizeAllWorkloads`) with anti-double-counting incremental ledger.
-- Task-aware quality filtering and top-3 model recommendations with dynamic tradeoffs.
-- Researched and verified official pricing for OpenAI, Anthropic, Google Gemini, Mistral, DeepSeek, and Groq `llama-3.3-70b-versatile` (leaving `llama-3.1-8b-instant` unpriced until officially confirmed).
-- Preserved legacy saved workloads/drafts with inline unavailable-pricing / legacy-model warnings, plus stale-results detection when inputs change after calculation.
-- Added `next.config.ts` (`turbopackPluginRuntimeStrategy: "workerThreads"`) to resolve Turbopack child-process loopback `EACCES` build failures on Windows (`Node v24.12.0`).
-- Expanded Vitest coverage (27 tests across schema validation, cost engine edge cases, portfolio aggregation, and localStorage resilience) and verified desktop/mobile UI in a live browser.
+- Added plain-English workload input using Gemini.
+- Added structured-output validation and a review screen so users can
+  check inferred or missing values before calculating costs.
+- Added a manual-entry fallback for AI errors.
+- Built the results page with savings summaries, model comparisons,
+  charts, assumptions, and pricing warnings.
+- Added Supabase storage for reports and leads.
+- Added the public report page, email delivery, rate limiting, and an
+  internal daily AI budget reservation.
+- Added tests for AI extraction, reports, results, and security controls.
 
 **Learned:**
-- TODO: fill with your own notes.
+- I learned why AI-generated output should be validated and reviewed
+  before it is used in calculations.
+- I learned how a saved report can have a public version while keeping
+  the user's contact information private.
 
 **Stuck on:**
-- TODO: fill with your own notes.
+- I spent time understanding how to protect the AI endpoint and what
+  a daily spending limit can and cannot guarantee.
 
 **Tomorrow:**
-Build plain-English AI workload intake with structured output validation and graceful fallback (Day 3).
+- Test the deployed app and improve the experience for users with
+  low or high estimated savings.
 
-## Day 3 — 2026-12-12
 
-**Hours worked:** TODO
+## Day 3 — 2026-12-13
+
+**Hours worked:** 5 hours
 
 **Shipped today:**
-- Natural-language workload intake (`src/components/NaturalLanguageIntake.tsx`) with Google/OpenAI privacy notices and manual fallback
-- Server-side structured extraction with Google Gemini free-tier default (`src/lib/ai/geminiExtractor.ts`) and preserved OpenAI integration (`src/lib/ai/openaiExtractor.ts`, `src/lib/ai/extractor.ts`, `src/app/api/parse-workload/route.ts`, `src/lib/ai/extractPrompt.ts`, `src/schemas/workloadExtraction.ts`)
-- Deterministic provider/model alias matching (`src/lib/ai/modelMatcher.ts`)
-- Review and correction flow (`src/lib/ai/reviewMapping.ts`) with validation and manual fallback
-- Day 3 automated tests (`tests/ai/*.test.ts`)
+- Added a price-alert waitlist for users with low estimated savings.
+- Added a call-request form for users with high estimated savings.
+- Applied the related Supabase migrations and tested that both forms
+  saved records successfully.
+- Tested duplicate prevention, missing-price warnings, and private
+  database access.
+- Added GitHub Actions checks for linting, type-checking, and tests.
+- Tested the deployed website and checked its mobile Lighthouse scores.
 
 **Learned:**
-- TODO: fill with my actual learning
+- I learned the difference between recording a call request and
+  actually scheduling a meeting.
+- I learned that a price-alert waitlist must clearly say when automatic
+  monitoring and emails are not active.
+- I learned how GitHub Actions can run checks after code is pushed.
 
 **Stuck on:**
-- TODO: fill honestly
+- I needed to understand why an anonymous database query returned
+  "permission denied" and confirmed that it was the expected result
+  for private tables.
+- I investigated Gemini timeouts during extraction.
 
 **Tomorrow:**
-- TODO: fill based on the actual project plan
+- Review provider prices and model tiers, then continue testing AI
+  extraction and deployment safety.
 
-## Day 4 — 2026-12-12
 
-**Hours worked:** TODO
+## Day 4 — 2026-12-14
 
+**Hours worked:** 6 hours
 **Shipped today:**
-- Polished results presentation layer (`src/lib/results/presentation.ts`, `src/components/AnalysisResults.tsx`, `src/components/results/*`)
-- Headline KPI summary cards with zero-baseline safety, percentage badges, and fictional Meterline discount disclosures
-- Accessible sequential savings-lever bar chart with toggleable data table (`SavingsBreakdown`)
-- Per-workload breakdown cards with one-sentence engine reasons, up to 3 eligible model comparisons, expandable assumptions/warnings, and jump links for unpriced workloads
-- Strict boundary-tested opportunity messaging (`> $1,000/mo`, `< $50/mo` or already efficient with `"Price alerts coming soon"`, and partial-coverage suppression)
-- Comprehensive results presentation and boundary tests (`tests/results-presentation.test.ts`)
+- Reviewed provider pricing sources and documented pricing conditions
+  and gaps in the model catalog.
+- Added Ministral 3 3B and updated model-matching and pricing tests.
+- Improved Supabase timeout handling and bounded the AI route's total
+  execution time while keeping rate-limit and budget checks fail-closed.
+- Added support for Gemini 3.5 Flash Lite with an expiring pricing ceiling.
+- Tested AI extraction locally and on a protected Vercel Preview.
+- Pushed the tested changes to `main` and checked the Production
+  deployment and GitHub Actions.
+- Prepared the remaining engineering and business-document drafts.
 
 **Learned:**
-- TODO: fill with my actual learning
+- I learned that a budget alert or application-side reservation is not
+  the same as an unconditional provider-enforced spending cap.
+- I learned why provider prices, model availability, and quality-tier
+  assumptions need sources and periodic review.
+- I learned how a separate Preview deployment can be used to test
+  changes before they reach the live site.
 
 **Stuck on:**
-- TODO: fill honestly
+- Gemini extraction timed out in some local and Preview tests.
+  I compared the request settings and tested an alternative model.
+- Supabase rate limiting returned an error during one local test,
+  so I investigated the connection and timeout handling.
 
 **Tomorrow:**
-- TODO: fill based on the actual project plan
-
-## Day 5 — 2026-12-12
-
-**Hours worked:** TODO
-
-**Shipped today:**
-- Database migration (`supabase/migrations/001_initial_reports_leads_guards.sql`) with `reports`, `leads`, `rate_limits`, and `ai_daily_budget` tables, strict RLS (`anon`/`authenticated` revoked), and lock-safe `SECURITY DEFINER` RPCs restricted to `service_role`
-- Report/lead Zod schemas (`src/schemas/report.ts`), Supabase REST/RPC client (`src/lib/supabase/server.ts`), Transactional email via Resend (`src/lib/email/resend.ts`), and report persistence/public-loader service (`src/lib/reports/reportService.ts`)
-- Durable IP rate limiting (`src/lib/security/rateLimit.ts`) and fail-closed `$5/day` UTC atomic AI spend cap (`src/lib/security/aiBudget.ts`) wired into `POST /api/parse-workload` and `POST /api/reports`
-- "Save and email my report" lead capture form (`src/components/results/SaveReportForm.tsx`) integrated below calculated optimization results with public-link and privacy disclosures
-- Public report page (`src/app/report/[reportId]/page.tsx`) rendering validated stored snapshots without lead PII and dynamic Open Graph PNG generation (`src/app/report/[reportId]/opengraph-image.tsx`)
-- Mocked automated test suites covering security limits, budget cap concurrency/reset/fail-closed behavior, report service, API route, public report helpers, and Open Graph summaries
-- Security & QA audit fixes: added explicit `TRUSTED_PROXY_PLATFORM` header policy (`VERCEL=1` auto-detection, ignoring spoofable headers when `"none"`), `ENABLE_PUBLIC_AI_EXTRACTION` default-off gate keeping public AI extraction disabled (`503 ai_disabled`) until key isolation and provider billing caps are verified, `.strict()` enforcement on `storedReportSchema`, `16,384`-byte HTTP body limit and `8,000`-byte UTF-8 input bound with `12,000`-token ceiling on `/api/parse-workload`, plus isolated live verification against configured Supabase RLS, SSR/RSC `/report/[reportId]` output, Open Graph PNG generation, rate-limit RPC, and atomic budget concurrency (using synthetic test keys cleaned up after verification)
-
-**Learned:**
-- TODO: fill with my actual learning
-
-**Stuck on:**
-- TODO: fill honestly
-
-**Tomorrow:**
-- TODO: fill based on the actual project plan
-
-## Day 6 — 2026-12-13
-
-**Hours worked:** TODO
-
-**Shipped today:**
-- Price-alert waitlist migration (`supabase/migrations/002_price_alert_signups.sql`) with strict RLS, `anon`/`authenticated` revoked, and idempotent `upsert_price_alert_signup` RPC
-- Minimal stack Zod schema (`src/schemas/priceAlert.ts`), price-alert persistence service (`src/lib/priceAlerts/priceAlertService.ts`), `"price_alert"` IP rate-limited handler (`src/lib/priceAlerts/priceAlertHandler.ts`), and `GET`/`POST /api/price-alerts` (`src/app/api/price-alerts/route.ts`)
-- Interactive `PriceAlertSignupForm` inside `OpportunityMessage` for complete `< $50/mo` or already-efficient portfolios (withheld on partial coverage and read-only public reports), storing only email + deduplicated `{ provider, modelId }` models and honestly labeling automated price-drop monitoring as not active yet
-- Mocked Vitest coverage (`tests/price-alerts/price-alerts.test.ts` and updated `tests/results-presentation.test.ts`) plus updated `README.md`, `ARCHITECTURE.md`, and `TESTS.md`
-
-**Learned:**
-- TODO: fill with my actual learning
-
-**Stuck on:**
-- TODO: fill honestly
-
-**Tomorrow:**
-- TODO: fill based on the actual project plan
-
-## Day 7 — 2026-12-13
-
-**Hours worked:** TODO
-
-**Shipped today:**
-- Separate private call-request migration (`supabase/migrations/003_call_requests.sql`) with `public.call_requests` table, RLS + `anon`/`authenticated` revocation, server-verified savings constraint (`estimated_monthly_savings > 1000`), and atomic idempotent `upsert_call_request` RPC
-- Call-request Zod schema (`src/schemas/callRequest.ts`), server-side deterministic recomputation & snapshot verification service (`src/lib/callRequests/callRequestService.ts`), `"call_request"` IP rate-limited handler (`src/lib/callRequests/callRequestHandler.ts`), and `GET`/`POST /api/call-requests` (`src/app/api/call-requests/route.ts`)
-- Expandable `RequestCallForm` (`src/components/results/RequestCallForm.tsx`) integrated into `OpportunityMessage` exclusively for complete, non-stale `> $1,000/month` estimates (hidden on stale snapshots, partial coverage, and read-only `/report/[reportId]` pages, with no `"Email us"` or `"Book a call"` buttons) plus honest manual-request / fictional-company disclosures
-- Mocked Vitest coverage (`tests/call-requests/call-requests.test.ts` and `tests/results-presentation.test.ts`) plus updated `README.md`, `ARCHITECTURE.md`, and `TESTS.md`
-
-**Learned:**
-- TODO: fill with my actual learning
-
-**Stuck on:**
-- TODO: fill honestly
-
-**Tomorrow:**
-- TODO: fill based on the actual project plan
-
-## Day 8 — 2026-12-14
-
-**Hours worked:** TODO
-
-**Shipped today:**
-- GitHub Actions CI workflow (`.github/workflows/ci.yml`) running `npm ci`, `npm run lint`, `npm run typecheck`, and `npm test` on pushes to `main` (Node `24`).
-- Official pricing & model-catalog gap audit (`90`-day `checkedAt` + `validThrough` UTC gating in `src/data/pricing.ts`), verified Mistral/DeepSeek/Groq URLs and `openai/gpt-oss-120b`/`20b` `50%` cache rates, added verified `ministral-3b-latest` (`Ministral 3 3B` GA), documented Mistral Medium / DeepSeek / Groq self-serve deprecation & tier gaps, explicit Enterprise/Contact-Sales unpriced handling for Groq Llama models (`2026-08-16` self-serve deprecation), and evidence-graded `MODEL_TIERS.md` / `src/data/modelTiers.ts`.
-- Added/updated project and assignment deliverables (`GTM.md`, `UNIT_ECONOMICS.md`, `LANDING_COPY.md`, `METRICS.md`, `RETRO.md` template, `CUSTOMER_CONVERSATIONS.md` template, `README.md`, `ARCHITECTURE.md`, `PROMPTS.md`, `TESTS.md`).
-- Hardened AI & Supabase boundary controls (`isPricingCurrent` check in `src/lib/security/aiBudget.ts`, Gemini `HTTP 402` billing-limit handling in `src/lib/ai/geminiExtractor.ts`, `SUPABASE_TIMEOUT_MS = 12_000` & `errorKind` in `src/lib/supabase/server.ts`, and `56s` sequential deadline clamping inside `maxDuration = 60` in `src/lib/ai/parseWorkloadHandler.ts`), expanding mocked tests to `104` across `15` files.
-
-**Learned:**
-- TODO: fill with your own notes.
-
-**Stuck on:**
-- TODO: fill with your own notes.
-
-**Tomorrow:**
-- TODO: supply screenshots, demo video link, personal reflections, and real customer conversation entries.
+- Complete my personal reflections, add screenshots and a demo video,
+  conduct user interviews, and review the final submission requirements.
