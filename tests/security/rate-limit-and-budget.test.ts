@@ -274,20 +274,68 @@ describe("hard $5/day UTC AI spend cap & atomic reservation", () => {
     );
   });
 
-  it("computes worst-case ceilings for verified models and fails closed on unknown models", () => {
+  it("computes worst-case ceilings for verified models and fails closed on unknown or stale models", async () => {
+    const verifiedDate = new Date("2026-12-14T12:00:00Z");
+
+    // gemini-3.5-flash-lite ceiling: 16,000 * $0.30 + 4,096 * $2.50 = 4,800 + 10,240 = 15,040 microdollars
+    expect(
+      calculateMaxExtractionCostMicrodollars(
+        "gemini",
+        "gemini-3.5-flash-lite",
+        { now: verifiedDate }
+      )
+    ).toBe(15_040);
+
+    // Day 90 in UTC from checkedAt ("2026-12-14" -> "2027-03-14") stays valid; day 91 ("2027-03-15") fails closed.
+    expect(
+      calculateMaxExtractionCostMicrodollars(
+        "gemini",
+        "gemini-3.5-flash-lite",
+        { now: new Date("2027-03-14T23:59:59Z") }
+      )
+    ).toBe(15_040);
+    expect(
+      calculateMaxExtractionCostMicrodollars(
+        "gemini",
+        "gemini-3.5-flash-lite",
+        { now: new Date("2027-03-15T00:00:00Z") }
+      )
+    ).toBeNull();
+
+    const staleBudgetResult = await reserveDailyAiBudget(
+      "gemini",
+      "gemini-3.5-flash-lite",
+      {
+        allowDevFallback: true,
+        nodeEnv: "test",
+        now: new Date("2027-03-15T00:00:00Z"),
+      }
+    );
+    expect(staleBudgetResult.ok).toBe(false);
+    if (!staleBudgetResult.ok) {
+      expect(staleBudgetResult.status).toBe(503);
+      expect(staleBudgetResult.code).toBe("budget_unavailable");
+    }
+
     // gemini-3.8-flash ceiling: 16,000 * $1.50 + 4,096 * $7.50 = 24,000 + 30,720 = 54,720 microdollars
     expect(
-      calculateMaxExtractionCostMicrodollars("gemini", "gemini-3.8-flash")
+      calculateMaxExtractionCostMicrodollars("gemini", "gemini-3.8-flash", {
+        now: verifiedDate,
+      })
     ).toBe(54_720);
 
     // gpt-4o-mini ceiling: 16,000 * $0.15 + 1,500 * $0.60 = 2,400 + 900 = 3,300 microdollars
     expect(
-      calculateMaxExtractionCostMicrodollars("openai", "gpt-4o-mini")
+      calculateMaxExtractionCostMicrodollars("openai", "gpt-4o-mini", {
+        now: verifiedDate,
+      })
     ).toBe(3_300);
 
     // Unknown/unpriced model fails closed cleanly (null)
     expect(
-      calculateMaxExtractionCostMicrodollars("gemini", "unverified-experimental")
+      calculateMaxExtractionCostMicrodollars("gemini", "unverified-experimental", {
+        now: verifiedDate,
+      })
     ).toBeNull();
 
     // Expired or outdated fallback pricing entry fails closed cleanly (null)

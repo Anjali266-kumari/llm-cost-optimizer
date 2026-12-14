@@ -45,7 +45,7 @@ Note: `next.config.ts` configures `experimental.turbopackPluginRuntimeStrategy: 
 
 Manual workload entry works completely without an API key, and manual entries stay in browser `localStorage`.
 
-By default, AI workload intake (**Describe your workload**) uses the **Google Gemini API** free-tier-eligible Flash model (`gemini-3.8-flash`) with structured JSON schema output (`responseMimeType: "application/json"` + `responseSchema`). The existing OpenAI integration (`gpt-4o-mini`) is also preserved as an optional server-side provider.
+By default, AI workload intake (**Describe your workload**) uses the **Google Gemini API** free-tier-eligible Flash model (`gemini-3.8-flash`) with structured JSON schema output (`responseMimeType: "application/json"` + `responseSchema`), and also supports `gemini-3.5-flash-lite` (`GEMINI_EXTRACTION_MODEL=gemini-3.5-flash-lite`, `thinkingLevel: "MINIMAL"`, `$0.01504` worst-case budget ceiling subject to the `90`-day fail-closed `checkedAt` expiry in `EXTRACTION_RATE_CEILINGS`) as a lower-latency Free Tier alternative. The existing OpenAI integration (`gpt-4o-mini`) is also preserved as an optional server-side provider.
 
 1. Copy `.env.example` to `.env.local`:
 

@@ -28,6 +28,9 @@ export function buildGeminiThinkingConfig(
   if (/^gemini-2\.5/i.test(model)) {
     return { thinkingBudget: 0 };
   }
+  if (/^gemini-(?:3\.5-flash-lite|3\.1-flash-lite|3\.6-flash)(?:$|[-@])/i.test(model)) {
+    return { thinkingLevel: "MINIMAL" };
+  }
   if (/^gemini-(?:3|4)/i.test(model)) {
     return { thinkingLevel: "LOW" };
   }

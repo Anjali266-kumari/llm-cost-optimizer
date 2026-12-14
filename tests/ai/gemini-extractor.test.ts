@@ -11,6 +11,7 @@ import {
 
 const prevProvider = process.env.AI_EXTRACTION_PROVIDER;
 const prevGeminiKey = process.env.GEMINI_API_KEY;
+const prevGeminiModel = process.env.GEMINI_EXTRACTION_MODEL;
 const prevOpenAiKey = process.env.OPENAI_API_KEY;
 const prevSupabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
 const prevSupabaseKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
@@ -22,6 +23,9 @@ afterEach(() => {
 
   if (prevGeminiKey === undefined) delete process.env.GEMINI_API_KEY;
   else process.env.GEMINI_API_KEY = prevGeminiKey;
+
+  if (prevGeminiModel === undefined) delete process.env.GEMINI_EXTRACTION_MODEL;
+  else process.env.GEMINI_EXTRACTION_MODEL = prevGeminiModel;
 
   if (prevOpenAiKey === undefined) delete process.env.OPENAI_API_KEY;
   else process.env.OPENAI_API_KEY = prevOpenAiKey;
@@ -358,5 +362,48 @@ describe("Gemini extractor and provider configuration", () => {
     expect(result.provider).toBe("Google Gemini");
     expect(result.data.workloads[0].requestsPerMonth).toBe(40000);
     expect(result.data.workloads[0].repeatedPrefixPercentage).toBeNull();
+  });
+
+  it("supports gemini-3.5-flash-lite via GEMINI_EXTRACTION_MODEL with MINIMAL thinking and verified ceiling", async () => {
+    process.env.GEMINI_EXTRACTION_MODEL = "gemini-3.5-flash-lite";
+    process.env.GEMINI_API_KEY = "dummy-gemini-key";
+    process.env.NEXT_PUBLIC_SUPABASE_URL = "https://example.supabase.co";
+    process.env.SUPABASE_SERVICE_ROLE_KEY = "dummy-service-role-key";
+    process.env.ENABLE_PUBLIC_AI_EXTRACTION = "true";
+
+    const status = getAiProviderStatus("gemini");
+    expect(status.model).toBe("gemini-3.5-flash-lite");
+    expect(status.costCeilingKnown).toBe(true);
+    expect(status.configured).toBe(true);
+
+    let capturedUrl = "";
+    let capturedBody: Record<string, unknown> = {};
+    const liteFetch: typeof fetch = async (input, init) => {
+      capturedUrl = String(input);
+      capturedBody = JSON.parse(String(init?.body ?? "{}"));
+      return new Response(
+        JSON.stringify({
+          candidates: [
+            {
+              finishReason: "STOP",
+              content: { parts: [{ text: JSON.stringify({ workloads: [] }) }] },
+            },
+          ],
+        }),
+        { status: 200, headers: { "Content-Type": "application/json" } }
+      );
+    };
+
+    const result = await extractWorkloadsWithGemini("Test flash-lite", {
+      apiKey: "dummy-gemini-key",
+      fetchFn: liteFetch,
+    });
+
+    expect(result.ok).toBe(true);
+    expect(capturedUrl).toContain("models/gemini-3.5-flash-lite:generateContent");
+    const genConfig = capturedBody.generationConfig as Record<string, unknown>;
+    expect(genConfig.responseMimeType).toBe("application/json");
+    expect(genConfig.responseSchema).toBeDefined();
+    expect(genConfig.thinkingConfig).toEqual({ thinkingLevel: "MINIMAL" });
   });
 });

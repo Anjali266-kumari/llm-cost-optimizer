@@ -42,41 +42,58 @@ export const MAX_EXTRACTION_OUTPUT_TOKENS: Record<AiExtractorProviderId, number>
  * Conservative worst-case text rates per 1M tokens for extraction models.
  * For models with promotional pricing (e.g. gemini-3.8-flash doubling on 2027-01-01)
  * or long-context tiers (gemini-3.1-pro-preview), uses the higher applicable rate.
- * Any model missing from verified pricing fails closed (returns null).
+ * Each ceiling carries a verified `checkedAt` date and fails closed (returns null)
+ * once older than 90 UTC days (`OUTDATED_PRICING_DAYS`) or past `validThrough`,
+ * preventing stale rates from silently under-reserving if provider prices rise.
  */
-const EXTRACTION_RATE_CEILINGS: Record<
-  string,
-  { provider: string; inputPerMillion: number; outputPerMillion: number }
-> = {
+const EXTRACTION_RATE_CEILINGS: Record<string, ModelPricing> = {
+  "google:gemini-3.5-flash-lite": {
+    provider: "google",
+    modelId: "gemini-3.5-flash-lite",
+    inputPerMillion: 0.3, // Standard Paid Tier ($0.30/$2.50; Free Tier is $0)
+    outputPerMillion: 2.5,
+    sourceUrl: "https://ai.google.dev/gemini-api/docs/models/gemini-3.5-flash-lite#pricing",
+    checkedAt: "2026-12-14",
+  },
   "google:gemini-3.8-flash": {
     provider: "google",
+    modelId: "gemini-3.8-flash",
     inputPerMillion: 1.5, // Post-introductory standard rate ($1.50/$7.50)
     outputPerMillion: 7.5,
+    sourceUrl: "https://ai.google.dev/gemini-api/docs/pricing",
+    checkedAt: "2026-12-13",
   },
   "google:gemini-3.1-pro-preview": {
     provider: "google",
+    modelId: "gemini-3.1-pro-preview",
     inputPerMillion: 4.0,
     outputPerMillion: 18.0,
+    sourceUrl: "https://ai.google.dev/gemini-api/docs/pricing",
+    checkedAt: "2026-12-13",
   },
   "openai:gpt-4o-mini": {
     provider: "openai",
+    modelId: "gpt-4o-mini",
     inputPerMillion: 0.15,
     outputPerMillion: 0.6,
+    sourceUrl: "https://developers.openai.com/api/docs/models/gpt-4o-mini",
+    checkedAt: "2026-12-13",
   },
-  "openai:GPT-4o mini": {
+  "openai:gpt-4o mini": {
     provider: "openai",
+    modelId: "GPT-4o mini",
     inputPerMillion: 0.15,
     outputPerMillion: 0.6,
+    sourceUrl: "https://developers.openai.com/api/docs/models/gpt-4o-mini",
+    checkedAt: "2026-12-13",
   },
   "openai:gpt-4o": {
     provider: "openai",
+    modelId: "gpt-4o",
     inputPerMillion: 2.5,
     outputPerMillion: 10.0,
-  },
-  "openai:GPT-4o": {
-    provider: "openai",
-    inputPerMillion: 2.5,
-    outputPerMillion: 10.0,
+    sourceUrl: "https://developers.openai.com/api/docs/models/gpt-4o",
+    checkedAt: "2026-12-13",
   },
 };
 
@@ -86,8 +103,8 @@ export function getUtcDayKey(now: Date = new Date()): string {
 
 /**
  * Computes conservative maximum possible request cost in microdollars
- * BEFORE calling the AI provider. Returns null if the model has no verified
- * pricing ceiling so the caller fails closed.
+ * BEFORE calling the AI provider. Returns null if the model has no verified,
+ * current pricing ceiling so the caller fails closed.
  */
 export function calculateMaxExtractionCostMicrodollars(
   providerId: AiExtractorProviderId,
@@ -97,20 +114,30 @@ export function calculateMaxExtractionCostMicrodollars(
     pricingRegistry?: ModelPricing[];
   } = {}
 ): number | null {
+  const todayIso = getUtcTodayIso(options.now);
   const registryProvider = providerId === "gemini" ? "google" : "openai";
-  const ceiling = EXTRACTION_RATE_CEILINGS[`${registryProvider}:${model}`];
+  const normalizedModel = model.trim().toLowerCase();
+  const ceiling = options.pricingRegistry
+    ? undefined
+    : EXTRACTION_RATE_CEILINGS[`${registryProvider}:${normalizedModel}`];
 
-  let inputPerMillion = ceiling?.inputPerMillion;
-  let outputPerMillion = ceiling?.outputPerMillion;
+  let inputPerMillion: number;
+  let outputPerMillion: number;
 
-  if (inputPerMillion === undefined || outputPerMillion === undefined) {
+  if (ceiling) {
+    if (!isPricingCurrent(ceiling, todayIso)) {
+      return null;
+    }
+    inputPerMillion = ceiling.inputPerMillion;
+    outputPerMillion = ceiling.outputPerMillion;
+  } else {
     const registry = options.pricingRegistry ?? pricing;
     const priced = registry.find(
       (p) =>
         p.provider === registryProvider &&
-        p.modelId.toLowerCase() === model.toLowerCase()
+        p.modelId.toLowerCase() === normalizedModel
     );
-    if (!priced || !isPricingCurrent(priced, getUtcTodayIso(options.now))) {
+    if (!priced || !isPricingCurrent(priced, todayIso)) {
       return null;
     }
     inputPerMillion = priced.inputPerMillion;

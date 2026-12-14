@@ -88,7 +88,7 @@ To update rates after verification:
 
 1. Check the official provider pricing URL listed above for current `inputPerMillion`, `outputPerMillion`, `cachedInputPerMillion`, `batchInputPerMillion`, `batchOutputPerMillion`, and context/regional/caching conditions.
 2. Update the model's entry in `src/data/pricing.ts`: set the new verified rates, set `checkedAt` to today's UTC `YYYY-MM-DD` date, and remove or update `validThrough` (for example, updating `gemini-3.8-flash` from `$0.75 / $3.75` to `$1.50 / $7.50` on or after `2027-01-01`).
-3. If the updated model is also used by server-side AI workload extraction (`gemini-3.8-flash`, `gemini-3.1-pro-preview`, `gpt-4o-mini`, `gpt-4o`), verify `EXTRACTION_RATE_CEILINGS` in `src/lib/security/aiBudget.ts` still equals or exceeds the highest applicable list rate.
+3. If the updated model is also used by server-side AI workload extraction (`gemini-3.8-flash`, `gemini-3.5-flash-lite`, `gemini-3.1-pro-preview`, `gpt-4o-mini`, `gpt-4o`), update `EXTRACTION_RATE_CEILINGS` in `src/lib/security/aiBudget.ts` (including its `checkedAt` UTC date, since extraction ceilings enforce the same `90`-day freshness expiry and fail closed with `503 budget_unavailable` if stale).
 4. Update the corresponding rates, date checked, and caveats in `PRICING_SOURCES.md`.
 5. Run `npm run lint`, `npm run typecheck`, `npm test`, and `npm run build` before committing and deploying.
 
