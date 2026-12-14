@@ -22,6 +22,10 @@ import {
   resetDevMemoryRateLimits,
 } from "../../src/lib/security/rateLimit";
 import { handleParseWorkloadPost } from "../../src/lib/ai/parseWorkloadHandler";
+import {
+  callSupabaseRpc,
+  SUPABASE_TIMEOUT_MS,
+} from "../../src/lib/supabase/server";
 
 const supabaseTestConfig = {
   url: "https://example.supabase.co",
@@ -218,6 +222,35 @@ describe("IP extraction, hashing, and durable rate limiting", () => {
       expect(down.status).toBe(503);
       expect(down.code).toBe("rate_limit_unavailable");
     }
+
+    // Timeout classification & fail-closed 503 preservation when Supabase stalls past timeout
+    expect(SUPABASE_TIMEOUT_MS).toBeGreaterThanOrEqual(12_000);
+    const timeoutFetch: typeof fetch = async () => {
+      const err = new Error("Request timed out");
+      err.name = "AbortError";
+      throw err;
+    };
+    const rpcTimeout = await callSupabaseRpc(
+      "check_and_increment_rate_limit",
+      { p_key: "test", p_window_seconds: 600, p_max_requests: 10 },
+      { config: supabaseTestConfig, fetchFn: timeoutFetch, timeoutMs: 50 }
+    );
+    expect(rpcTimeout.ok).toBe(false);
+    if (!rpcTimeout.ok) {
+      expect(rpcTimeout.status).toBe(503);
+      expect(rpcTimeout.errorKind).toBe("timeout");
+    }
+    const timedOutRateLimit = await checkIpRateLimit(req, "ai", {
+      config: supabaseTestConfig,
+      fetchFn: timeoutFetch,
+      nodeEnv: "production",
+      allowDevFallback: true,
+    });
+    expect(timedOutRateLimit.ok).toBe(false);
+    if (!timedOutRateLimit.ok) {
+      expect(timedOutRateLimit.status).toBe(503);
+      expect(timedOutRateLimit.code).toBe("rate_limit_unavailable");
+    }
   });
 });
 
@@ -255,6 +288,24 @@ describe("hard $5/day UTC AI spend cap & atomic reservation", () => {
     // Unknown/unpriced model fails closed cleanly (null)
     expect(
       calculateMaxExtractionCostMicrodollars("gemini", "unverified-experimental")
+    ).toBeNull();
+
+    // Expired or outdated fallback pricing entry fails closed cleanly (null)
+    expect(
+      calculateMaxExtractionCostMicrodollars("openai", "expired-fallback", {
+        now: new Date("2027-01-05T00:00:00Z"),
+        pricingRegistry: [
+          {
+            provider: "openai",
+            modelId: "expired-fallback",
+            inputPerMillion: 1,
+            outputPerMillion: 2,
+            sourceUrl: "https://example.com",
+            checkedAt: "2026-12-13",
+            validThrough: "2026-12-31",
+          },
+        ],
+      })
     ).toBeNull();
   });
 

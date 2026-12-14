@@ -1,4 +1,9 @@
-import { pricing } from "../../data/pricing";
+import {
+  getUtcTodayIso,
+  isPricingCurrent,
+  pricing,
+} from "../../data/pricing";
+import type { ModelPricing } from "../../types/pricing";
 import {
   callSupabaseRpc,
   isSupabaseConfigured,
@@ -86,7 +91,11 @@ export function getUtcDayKey(now: Date = new Date()): string {
  */
 export function calculateMaxExtractionCostMicrodollars(
   providerId: AiExtractorProviderId,
-  model: string
+  model: string,
+  options: {
+    now?: Date;
+    pricingRegistry?: ModelPricing[];
+  } = {}
 ): number | null {
   const registryProvider = providerId === "gemini" ? "google" : "openai";
   const ceiling = EXTRACTION_RATE_CEILINGS[`${registryProvider}:${model}`];
@@ -95,12 +104,13 @@ export function calculateMaxExtractionCostMicrodollars(
   let outputPerMillion = ceiling?.outputPerMillion;
 
   if (inputPerMillion === undefined || outputPerMillion === undefined) {
-    const priced = pricing.find(
+    const registry = options.pricingRegistry ?? pricing;
+    const priced = registry.find(
       (p) =>
         p.provider === registryProvider &&
         p.modelId.toLowerCase() === model.toLowerCase()
     );
-    if (!priced) {
+    if (!priced || !isPricingCurrent(priced, getUtcTodayIso(options.now))) {
       return null;
     }
     inputPerMillion = priced.inputPerMillion;
@@ -159,7 +169,9 @@ export async function reserveDailyAiBudget(
   model: string,
   options: BudgetOptions = {}
 ): Promise<BudgetReservationResult> {
-  const maxCost = calculateMaxExtractionCostMicrodollars(providerId, model);
+  const maxCost = calculateMaxExtractionCostMicrodollars(providerId, model, {
+    now: options.now,
+  });
   if (maxCost === null) {
     return {
       ok: false,

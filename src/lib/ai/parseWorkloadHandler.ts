@@ -5,6 +5,7 @@ import {
   reserveDailyAiBudget,
 } from "../security/aiBudget";
 import { checkIpRateLimit } from "../security/rateLimit";
+import { SUPABASE_TIMEOUT_MS } from "../supabase/server";
 import {
   extractWorkloadsWithProvider,
   getActiveAiProvider,
@@ -12,21 +13,39 @@ import {
   hasAiProviderKey,
   isPublicAiExtractionEnabled,
 } from "./extractor";
+import { GEMINI_TIMEOUT_MS } from "./geminiExtractor";
+import { AI_TIMEOUT_MS } from "./openaiExtractor";
 import { matchProviderAndModel } from "./modelMatcher";
 import type { ParsedExtractionCandidate } from "./reviewMapping";
 import type { ExtractOptions } from "./types";
 
 export const MAX_PARSE_WORKLOAD_BODY_BYTES = 16_384;
+export const PARSE_WORKLOAD_MAX_DURATION_MS = 60_000;
+export const PARSE_WORKLOAD_DEADLINE_MS = 56_000;
+export const MIN_PROVIDER_TIMEOUT_MS = 2_000;
+
+export function computeRemainingDeadlineMs(
+  startedAtMs: number,
+  deadlineMs: number = PARSE_WORKLOAD_DEADLINE_MS,
+  nowMs: number = Date.now()
+): number {
+  return Math.max(0, deadlineMs - Math.max(0, nowMs - startedAtMs));
+}
 
 export async function handleParseWorkloadPost(
   request: Request,
   options: ExtractOptions = {}
 ): Promise<Response> {
-  const rateLimit = await checkIpRateLimit(
-    request,
-    "ai",
-    options.rateLimitOptions
-  );
+  const startedAtMs = Date.now();
+  const routeDeadlineMs = options.routeDeadlineMs ?? PARSE_WORKLOAD_DEADLINE_MS;
+
+  const rateLimit = await checkIpRateLimit(request, "ai", {
+    ...options.rateLimitOptions,
+    timeoutMs: Math.min(
+      options.rateLimitOptions?.timeoutMs ?? SUPABASE_TIMEOUT_MS,
+      computeRemainingDeadlineMs(startedAtMs, routeDeadlineMs)
+    ),
+  });
   if (!rateLimit.ok) {
     const headers: HeadersInit = {};
     if (rateLimit.retryAfterSeconds) {
@@ -125,11 +144,17 @@ export async function handleParseWorkloadPost(
   // Reserve worst-case extraction cost BEFORE calling any upstream AI API.
   // Reservations are not released on errors or timeouts because upstream token
   // charges may still apply.
-  const budget = await reserveDailyAiBudget(
-    providerId,
-    configuredModel,
-    options.budgetOptions
+  const remainingForBudgetMs = computeRemainingDeadlineMs(
+    startedAtMs,
+    routeDeadlineMs
   );
+  const budget = await reserveDailyAiBudget(providerId, configuredModel, {
+    ...options.budgetOptions,
+    timeoutMs: Math.min(
+      options.budgetOptions?.timeoutMs ?? SUPABASE_TIMEOUT_MS,
+      remainingForBudgetMs
+    ),
+  });
   if (!budget.ok) {
     return NextResponse.json(
       {
@@ -140,9 +165,34 @@ export async function handleParseWorkloadPost(
     );
   }
 
+  const defaultProviderTimeoutMs =
+    providerId === "openai" ? AI_TIMEOUT_MS : GEMINI_TIMEOUT_MS;
+  const remainingForProviderMs = computeRemainingDeadlineMs(
+    startedAtMs,
+    routeDeadlineMs
+  );
+  const boundedProviderTimeoutMs = Math.min(
+    options.timeoutMs ?? defaultProviderTimeoutMs,
+    remainingForProviderMs
+  );
+
+  if (boundedProviderTimeoutMs < MIN_PROVIDER_TIMEOUT_MS) {
+    return NextResponse.json(
+      {
+        error:
+          "The extraction request ran out of time before contacting the AI provider. Please try again or use manual entry.",
+        code: "timeout",
+      },
+      { status: 504 }
+    );
+  }
+
   const extraction = await extractWorkloadsWithProvider(
     parsedRequest.data.description,
-    options
+    {
+      ...options,
+      timeoutMs: boundedProviderTimeoutMs,
+    }
   );
 
   if (!extraction.ok) {

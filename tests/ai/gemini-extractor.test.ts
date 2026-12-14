@@ -109,6 +109,29 @@ describe("Gemini extractor and provider configuration", () => {
     expect(result.message).toContain("free-tier quota");
     expect(result.message).toContain("manually below");
     expect(result.message).not.toContain("AI Studio");
+
+    const prepayExhaustedFetch: typeof fetch = async () =>
+      new Response(
+        JSON.stringify({
+          error: {
+            code: 402,
+            message: "Prepay credit balance exhausted",
+            status: "FAILED_PRECONDITION",
+          },
+        }),
+        { status: 402, headers: { "Content-Type": "application/json" } }
+      );
+
+    const billingRes = await extractWorkloadsWithGemini(
+      "We use GPT-4o for 10k requests/month.",
+      { apiKey: "dummy-key", fetchFn: prepayExhaustedFetch }
+    );
+    expect(billingRes.ok).toBe(false);
+    if (!billingRes.ok) {
+      expect(billingRes.code).toBe("billing_limit");
+      expect(billingRes.status).toBe(503);
+      expect(billingRes.message).toContain("manually below");
+    }
   });
 
   it("handles Gemini timeouts and safety blocks gracefully", async () => {

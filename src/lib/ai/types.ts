@@ -10,6 +10,7 @@ export type ExtractionErrorCode =
   | "invalid_key"
   | "unavailable_model"
   | "rate_limited"
+  | "billing_limit"
   | "daily_budget_exhausted"
   | "budget_unavailable"
   | "rate_limit_unavailable"
@@ -38,6 +39,7 @@ export interface ExtractOptions {
   apiKey?: string;
   model?: string;
   timeoutMs?: number;
+  routeDeadlineMs?: number;
   fetchFn?: typeof fetch;
   publicAiEnabled?: boolean;
   rateLimitOptions?: RateLimitOptions;

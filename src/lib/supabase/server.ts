@@ -1,4 +1,10 @@
-const SUPABASE_TIMEOUT_MS = 8_000;
+export const SUPABASE_TIMEOUT_MS = 12_000;
+
+export type SupabaseErrorKind =
+  | "not_configured"
+  | "timeout"
+  | "network"
+  | "http";
 
 export interface SupabaseConfig {
   url: string;
@@ -37,10 +43,12 @@ export async function callSupabaseRest<T>(
   path: string,
   init: RequestInit = {},
   options: SupabaseCallOptions = {}
-): Promise<{ ok: true; data: T } | { ok: false; status: number }> {
+): Promise<
+  { ok: true; data: T } | { ok: false; status: number; errorKind: SupabaseErrorKind }
+> {
   const config = getSupabaseConfig(options.config);
   if (!config) {
-    return { ok: false, status: 503 };
+    return { ok: false, status: 503, errorKind: "not_configured" };
   }
 
   const fetchFn = options.fetchFn ?? fetch;
@@ -61,7 +69,7 @@ export async function callSupabaseRest<T>(
     });
 
     if (!response.ok) {
-      return { ok: false, status: response.status };
+      return { ok: false, status: response.status, errorKind: "http" };
     }
 
     if (response.status === 204) {
@@ -70,8 +78,15 @@ export async function callSupabaseRest<T>(
 
     const data = (await response.json().catch(() => null)) as T;
     return { ok: true, data };
-  } catch {
-    return { ok: false, status: 503 };
+  } catch (error) {
+    const isAbort =
+      error instanceof Error &&
+      (error.name === "AbortError" || error.name === "TimeoutError");
+    return {
+      ok: false,
+      status: 503,
+      errorKind: isAbort ? "timeout" : "network",
+    };
   } finally {
     clearTimeout(timer);
   }
@@ -81,7 +96,9 @@ export async function callSupabaseRpc<T>(
   fnName: string,
   params: Record<string, unknown>,
   options: SupabaseCallOptions = {}
-): Promise<{ ok: true; data: T } | { ok: false; status: number }> {
+): Promise<
+  { ok: true; data: T } | { ok: false; status: number; errorKind: SupabaseErrorKind }
+> {
   return callSupabaseRest<T>(
     `rpc/${encodeURIComponent(fnName)}`,
     {

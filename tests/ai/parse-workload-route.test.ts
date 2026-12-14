@@ -1,9 +1,14 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { MAX_DESCRIPTION_LENGTH } from "../../src/schemas/workloadExtraction";
 import {
+  computeRemainingDeadlineMs,
   handleParseWorkloadPost,
   MAX_PARSE_WORKLOAD_BODY_BYTES,
+  PARSE_WORKLOAD_DEADLINE_MS,
+  PARSE_WORKLOAD_MAX_DURATION_MS,
 } from "../../src/lib/ai/parseWorkloadHandler";
+import { maxDuration as routeMaxDuration } from "../../src/app/api/parse-workload/route";
+import { SUPABASE_TIMEOUT_MS } from "../../src/lib/supabase/server";
 import { resetDevMemoryRateLimits } from "../../src/lib/security/rateLimit";
 import { resetDevMemoryDailyBudget } from "../../src/lib/security/aiBudget";
 
@@ -389,5 +394,67 @@ describe("parse-workload API handler", () => {
     expect(data.candidates[0].extracted.repeatedPrefixPercentage).toBeNull();
     expect(data.candidates[1].modelMatch.status).toBe("ambiguous");
     expect(data.candidates[1].modelMatch.model).toBeNull();
+  });
+
+  it("keeps sequential Supabase + AI timeouts strictly within Vercel maxDuration and clamps provider timeout by remaining deadline", async () => {
+    expect(routeMaxDuration).toBe(60);
+    expect(PARSE_WORKLOAD_MAX_DURATION_MS).toBe(routeMaxDuration * 1000);
+    expect(PARSE_WORKLOAD_DEADLINE_MS).toBeLessThan(PARSE_WORKLOAD_MAX_DURATION_MS);
+    // Worst-case 2x Supabase RPCs + guaranteed headroom still leaves >= 32s for Gemini
+    expect(2 * SUPABASE_TIMEOUT_MS).toBeLessThan(PARSE_WORKLOAD_DEADLINE_MS);
+    expect(computeRemainingDeadlineMs(1000, 56_000, 25_000)).toBe(32_000);
+
+    // When prior steps consume most of an injected routeDeadlineMs, fails fast with 504 before provider call
+    let providerCalled = false;
+    const delayedRateLimitFetch: typeof fetch = async () => {
+      await new Promise((r) => setTimeout(r, 35));
+      return new Response(
+        JSON.stringify([{ allowed: true, current_count: 1, retry_after_seconds: 0 }]),
+        { status: 200, headers: { "Content-Type": "application/json" } }
+      );
+    };
+    const supabaseCfg = {
+      url: "https://example.supabase.co",
+      serviceRoleKey: "test-service-role-key",
+    };
+    const fastOkBudgetFetch: typeof fetch = async () =>
+      new Response(
+        JSON.stringify([
+          {
+            reserved: true,
+            total_reserved_microdollars: 54720,
+            remaining_microdollars: 4945280,
+          },
+        ]),
+        { status: 200, headers: { "Content-Type": "application/json" } }
+      );
+    const mockProviderFetch: typeof fetch = async () => {
+      providerCalled = true;
+      return new Response("{}", { status: 200 });
+    };
+
+    const timedOutBeforeProvider = await handleParseWorkloadPost(
+      jsonRequest({ description: "We use GPT-4o 10k times a month." }),
+      {
+        provider: "gemini",
+        apiKey: "test-key",
+        publicAiEnabled: true,
+        routeDeadlineMs: 25,
+        fetchFn: mockProviderFetch,
+        rateLimitOptions: {
+          config: supabaseCfg,
+          fetchFn: delayedRateLimitFetch,
+          trustedPlatform: "reverse_proxy",
+        },
+        budgetOptions: {
+          config: supabaseCfg,
+          fetchFn: fastOkBudgetFetch,
+        },
+      }
+    );
+
+    expect(timedOutBeforeProvider.status).toBe(504);
+    expect((await timedOutBeforeProvider.json()).code).toBe("timeout");
+    expect(providerCalled).toBe(false);
   });
 });

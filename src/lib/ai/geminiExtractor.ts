@@ -78,6 +78,7 @@ function classifyGeminiHttpError(
 ): {
   code:
     | "rate_limited"
+    | "billing_limit"
     | "invalid_key"
     | "unavailable_model"
     | "provider_error";
@@ -94,6 +95,15 @@ function classifyGeminiHttpError(
   const errMessage =
     typeof errObj?.message === "string" ? errObj.message.toLowerCase() : "";
   const detailsText = JSON.stringify(errObj?.details ?? "").toLowerCase();
+
+  if (status === 402) {
+    return {
+      code: "billing_limit",
+      httpStatus: 503,
+      message:
+        "Gemini API billing or spend limit has been reached on the server. Please enter your workloads manually below (manual entry runs locally with no API limits).",
+    };
+  }
 
   if (status === 429 || rpcStatus === "RESOURCE_EXHAUSTED") {
     return {
