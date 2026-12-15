@@ -7,7 +7,7 @@ Meterline is a local-first web application for describing LLM workloads—either
 ## Live Deployment, Demo & Screenshots
 
 - **Live URL:** [https://llm-cost-optimizer-gilt.vercel.app](https://llm-cost-optimizer-gilt.vercel.app) *(Vercel deployment; replace with a custom domain if configured)*
-- **Demo Video:** **[TODO — User input required: add Loom / YouTube demo video link]**
+- **Demo Video:** [Watch the demo video](https://drive.google.com/file/d/1CEukyTEj6fYvRWwmIPAbXQNxjWzn10BS/view?usp=sharing)
 
 ### Screenshots
 
