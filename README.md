@@ -8,7 +8,17 @@ Meterline is a local-first web application for describing LLM workloads—either
 
 - **Live URL:** [https://llm-cost-optimizer-gilt.vercel.app](https://llm-cost-optimizer-gilt.vercel.app) *(Vercel deployment; replace with a custom domain if configured)*
 - **Demo Video:** **[TODO — User input required: add Loom / YouTube demo video link]**
-- **Screenshots (at least 3 required):** **[TODO — User input required: capture and commit 3+ PNG/WebP screenshots (e.g., `docs/screenshots/01-hero-workload-form.png`, `02-optimization-results.png`, `03-public-report-and-og.png`) and embed them here]**
+
+### Screenshots
+
+1. **AI Workload Intake & Extraction Review**
+   ![AI workload intake and extraction review](screenshots/homepage.png)
+
+2. **Workload Form & Monthly Usage Summary**
+   ![Workload form and monthly usage summary](screenshots/workload-form.png)
+
+3. **Optimization Results & Savings Breakdown**
+   ![Optimization results and sequential savings breakdown](screenshots/results.png)
 
 ## Key Architecture & Product Decisions (5)
 
