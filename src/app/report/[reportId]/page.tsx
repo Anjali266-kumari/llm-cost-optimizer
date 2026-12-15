@@ -63,7 +63,7 @@ function PublicReportHeader() {
           <span className="logo">
             <Layers3 size={17} />
           </span>
-          Meterline <span className="beta">BETA</span>
+          Meterline
         </Link>
         <nav aria-label="Primary navigation">
           <Link href="/#how">How it works</Link>

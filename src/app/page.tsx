@@ -22,7 +22,7 @@ export default function Home() {
             <span className="logo">
               <Layers3 size={17} />
             </span>
-            Meterline <span className="beta">BETA</span>
+            Meterline
           </a>
           <nav aria-label="Primary navigation">
             <a href="#how">How it works</a>
@@ -201,9 +201,15 @@ export default function Home() {
               </article>
             </div>
             <div className="privacy">
-              <LockKeyhole size={15} /> Manual entries stay in browser{" "}
-              <span>·</span> <Check size={15} /> AI intake keys stay on server{" "}
-              <span>·</span> <span>No account required</span>
+              <span className="privacy-item">
+                <LockKeyhole size={15} /> Manual entries stay in browser
+              </span>
+              <span className="privacy-sep" aria-hidden="true">·</span>
+              <span className="privacy-item">
+                <Check size={15} /> AI intake keys stay on server
+              </span>
+              <span className="privacy-sep" aria-hidden="true">·</span>
+              <span className="privacy-item">No account required</span>
             </div>
           </div>
         </section>
