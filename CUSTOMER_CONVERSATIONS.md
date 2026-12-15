@@ -1,28 +1,5 @@
 # Customer Conversations
 
-> **Status: Template Only — 0 Interviews Recorded.**
-> No interviews, user quotes, participant names, or customer feedback have been fabricated. Conduct real conversations with LLM engineering teams/founders and fill in the log below.
-
-## Target Interviewees
-
-- Founders, AI engineers, or platform leads spending `\$500+/month` on LLM APIs (OpenAI, Anthropic, Google Gemini, Mistral, DeepSeek, or Groq).
-
-## Discovery Interview Guide
-
-1. **Current spend visibility:** _How do you currently track and forecast your monthly LLM API spend across prompts or features?_
-2. **Workload breakdown:** _Which endpoints drive the majority of your token volume (chat, classification/extraction, summarization, code, RAG, agentic)? Do you track input vs. output tokens separately?_
-3. **Optimization habits:** _Have you evaluated cheaper model tiers, prompt caching, 24-hour batch APIs, or difficulty-based routing? What stopped you from shipping those changes?_
-4. **Trust & data privacy:** _What makes you trust (or distrust) a third-party cost estimator? Are you comfortable pasting workload descriptions into a web tool, or do you prefer local-only browser entry?_
-5. **Post-analysis workflow (Walkthrough reaction):** _After seeing a deterministic savings breakdown, would you share a public link with teammates, join a model price-drop alert list, or request help for `>\$1,000/mo` savings?_
-
----
-
-## Conversation Log
-
-> Duplicate the entry template below for each real conversation you conduct.
-
-# Customer Conversations
-
 **Status: No interviews conducted yet.**
 
 I have not yet spoken to potential users or collected feedback on
