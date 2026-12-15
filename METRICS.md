@@ -1,6 +1,6 @@
 # Metrics & Instrumentation
 
-> **Scope Distinction:** This document separates **events currently persisted in Supabase** from **funnel analytics that remain uninstrumented**. Public AI extraction is currently disabled (`ENABLE_PUBLIC_AI_EXTRACTION=false`), and the \$5/day provider-spend guarantee remains conditional/unresolved.
+> **Scope Distinction:** Separates **events currently persisted in Supabase** from **uninstrumented funnel analytics**. Code defaults keep AI extraction off (`ENABLE_PUBLIC_AI_EXTRACTION=false`, `gemini-3.8-flash`), whereas live Production runs `true` on `gemini-3.5-flash-lite` (unbilled Free Tier). The \$5/day guarantee remains conditional on unbilled Google Cloud isolation.
 
 ## North Star Metric
 
@@ -21,7 +21,7 @@
 
 ## Guardrail Metrics
 
-1. **AI Spend Safety (`\$5.00/UTC day` DB ledger):** `SUM(reserved_microdollars) <= 5,000,000` per UTC day in `public.ai_daily_budget` (`aiBudget.ts`). **Caveat:** App reservations do not unconditionally cap Google project billing (`:countTokens` omits schema grammar overhead; keys shared elsewhere are outside DB tracking), so `ENABLE_PUBLIC_AI_EXTRACTION` remains `false`.
+1. **AI Spend Safety (`\$5.00/UTC day` DB ledger):** `SUM(reserved_microdollars) <= 5,000,000`/UTC day in `public.ai_daily_budget` (`aiBudget.ts`). **Caveat:** DB reservations do not cap Google billing (`:countTokens` omits schema grammar; shared keys bypass DB tracking), so live safety requires keeping Production's Google project unbilled under Free Tier quotas.
 2. **Email Delivery Health:** Monitor `leads.email_status = 'failed'` rate in `public.leads` (target `< 2%`).
 3. **Abuse / 429 Rate:** Track `429` rejections across `ai` (`10/10m`), `report`, `price_alert`, and `call_request` (`10/15m`) scopes in `public.rate_limits`.
 4. **Pricing Freshness:** Keep `0` catalog models silently computing past `validThrough` or `90`-day `checkedAt` windows (`isPricingCurrent()`).

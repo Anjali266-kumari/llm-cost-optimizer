@@ -22,7 +22,7 @@
 
 ## Intake, Results & Lead Capture Copy
 
-- **AI Intake (`Describe your workload`):** *Tell us how you use LLMs. We'll extract the details for you to review.* Discloses Gemini Free Tier terms and warns users not to submit sensitive data when enabled (`ENABLE_PUBLIC_AI_EXTRACTION=false` currently shows a clear disabled notice with manual fallback).
+- **AI Intake (`Describe your workload`):** *Tell us how you use LLMs. We'll extract the details for you to review.* Discloses Gemini Free Tier terms and warns users not to submit sensitive data (`ENABLE_PUBLIC_AI_EXTRACTION=true` on live Production with `gemini-3.5-flash-lite`; code defaults keep `ENABLE_PUBLIC_AI_EXTRACTION=false`, showing a disabled notice with manual fallback when unconfigured).
 - **Results Headline & Disclaimer:** *Optimization results* — *Results depend on your token/request inputs, published provider list prices, and modeling assumptions. The 20% Meterline committed-capacity discount is a fictional assignment assumption, not a verified offer.*
 - **Threshold Messaging:**
   - **> \$1,000/mo (complete, non-stale):** Shows `Request a call` with explicit note: *Submitting this form records a request only—it does not automatically book a meeting... Meterline is a fictional assignment company.*

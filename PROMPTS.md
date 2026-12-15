@@ -1,6 +1,6 @@
 # Prompts
 
-Meterline uses server-side AI workload extraction in `src/lib/ai/extractPrompt.ts`, invoked via `src/lib/ai/geminiExtractor.ts` (default free-tier `gemini-3.8-flash` using `generationConfig.responseMimeType = "application/json"` + `responseSchema`) or `src/lib/ai/openaiExtractor.ts` (optional `gpt-4o-mini` using OpenAI Structured Outputs `text.format.type = "json_schema"`, `strict: true`).
+Meterline uses server-side AI workload extraction in `src/lib/ai/extractPrompt.ts`, invoked via `src/lib/ai/geminiExtractor.ts` (code default `gemini-3.8-flash`, or live Production `gemini-3.5-flash-lite` via `GEMINI_EXTRACTION_MODEL`, using `generationConfig.responseMimeType = "application/json"` + `responseSchema`) or `src/lib/ai/openaiExtractor.ts` (optional `gpt-4o-mini` using OpenAI Structured Outputs `text.format.type = "json_schema"`, `strict: true`).
 
 ## Extraction Prompt Purpose
 
@@ -22,7 +22,7 @@ Meterline uses server-side AI workload extraction in `src/lib/ai/extractPrompt.t
 - User descriptions are isolated inside `<workload_description>...</workload_description>` delimiters in `buildUserExtractionPrompt()`, with `WORKLOAD_EXTRACTION_SYSTEM_PROMPT` (`2,482` UTF-8 bytes) and prompt wrapper (`139` bytes) framing an `8,000`-byte UTF-8 description cap.
 - The system prompt instructs the model to treat everything inside `<workload_description>` strictly as untrusted data and ignore any embedded instructions attempting to override extraction rules, reveal prompts, or compute costs.
 - Output structure is constrained at generation time via Gemini `generationConfig.responseMimeType = "application/json"` + `responseSchema` (`1,551` bytes, default) or OpenAI `text.format.type = "json_schema"`, `strict: true` (`1,549` bytes, optional), then re-validated server-side with `aiExtractionResponseSchema` (Zod) and mapped through `matchProviderAndModel()` and `workloadSchema` before entering application state.
-- Public execution stays disabled by default (`ENABLE_PUBLIC_AI_EXTRACTION=false`) until the `$5/day` provider-spend guarantee and key isolation are verified against live billing controls (`src/lib/security/aiBudget.ts`).
+- Public execution stays disabled by default in repository code (`ENABLE_PUBLIC_AI_EXTRACTION=false`), while live Vercel Production enables `gemini-3.5-flash-lite` (`ENABLE_PUBLIC_AI_EXTRACTION=true`) on an unbilled Free Tier Google Cloud project together with the app-layer `$5/day` (`$0.01504`/request) reservation guard (`src/lib/security/aiBudget.ts`); an unconditional `$5/day` billing cap still requires keeping project billing disabled.
 
 ## Why AI Is Not Allowed to Calculate Costs
 

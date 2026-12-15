@@ -119,3 +119,42 @@
 **Tomorrow:**
 - Complete my personal reflections, add screenshots and a demo video,
   conduct user interviews, and review the final submission requirements.
+
+
+## Day 5 — 2026-12-15
+
+**Hours worked:** 3 hours
+
+**Shipped today:**
+
+- Updated the README to explain the report-email limitation.
+- Fixed the issue where optimization results disappeared after opening a
+  saved report and returning to the app.
+- Added a warning when pricing changes or expires after a calculation.
+- Removed the BETA label, made the navbar sticky, and increased the
+  heading and text sizes.
+- Added three screenshots and a demo video link to the README.
+- Reviewed the submission documents and updated the AI configuration
+  details and test count.
+- Completed my personal reflections and reviewed the final submission
+  requirements.
+
+**Learned:**
+
+- I learned that information displayed on a page can disappear when
+  navigating away if it is not saved and restored.
+- I learned why saved results need a warning when pricing changes.
+- I learned how to add screenshots and a shareable video link to a
+  GitHub README.
+
+**Stuck on:**
+
+- I spent time understanding why the optimization results disappeared
+  after returning from a saved report.
+- I also checked why report emails were not reaching other addresses
+  and found that the testing sender had a recipient restriction.
+
+**Tomorrow:**
+
+- Complete any remaining submission checks and review the customer
+  interview notes.
